@@ -24,3 +24,9 @@
   .sh-do { flex-wrap: nowrap; gap: 13px; justify-content: space-between; align-items: center; }
   .sh-do .act { font-size: 28px; white-space: nowrap; } .sh-do .act.solid { font-size: 50px; flex: none; }
 }
+@container nsi (520px <= height < 640px) { .sh { padding-block: 20px; } .sh-say { gap: 7px; } .sh-do .act { font-size: 32px; } .sh-do .act.solid { font-size: 56px; } }
+@container nsi (height < 352px) {
+  .sh-say > .fit { font-size: 42px !important; } .sh-lead { font-size: 16px !important; } .sh-list li { font-size: 16px; padding: 1px 0; }
+  .sh-foot { display: none; }
+}
+@container nsi (width < 640px) { .sh { grid-template-columns: minmax(0, .3fr) minmax(0, 1fr); gap: 16px; } .sh-do { gap: 9px; } .sh-do .act { font-size: 22px; } .sh-do .act.solid { font-size: 38px; } }

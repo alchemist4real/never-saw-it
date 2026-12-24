@@ -48,6 +48,17 @@
 .cd-close { margin-left: auto; }
 
 @container nsi (height >= 520px) { .cd-bill li:first-child { flex-grow: 34; } .cd-bill li:first-child .cd-name { font-size: min(96cqh, 17cqw); } .cd-bill li:first-child .cd-sub { max-width: 8em; } }
+/* A laptop browser window: wide, but short. The tape goes under the name and the small print goes. */
+@container nsi (520px <= height < 800px) {
+  .cd-tale { gap: 10px; padding-block: 24px 20px; }
+  .cd-list { display: none; }
+  .cd-facts { grid-template-columns: 1fr; padding: 10px 0; }
+  .cd-tapes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .cd-tapes > p { display: none; }
+  .cd-scout { font-size: 18px; line-height: 1.26; }
+  .cd-fight { font-size: 72px; }
+}
+
 @container nsi (height < 520px) {
   .cd-bill { padding: calc(var(--t) - 8px) 0 calc(var(--b) - 10px); }
   .cd-bill li { min-height: 0; }
@@ -77,3 +88,14 @@
   .cd-past { padding: 0; font-size: 16px; }
 }
 
+
+/* A small phone with the browser bars still on: the pitch and the button, not the whole tape. */
+@container nsi (height < 352px) {
+  .cd-tale { padding-block: 8px; gap: 3px; }
+  .cd-who .fit { font-size: 44px !important; }
+  .cd-nick, .cd-past { display: none; }
+  .cd-tag { font-size: 16px !important; }
+  .cd-scout { font-size: 14.5px; line-height: 1.16; }
+  .cd-tape { font-size: 13.5px; padding: 0; }
+  .cd-fight { font-size: 50px; }
+}

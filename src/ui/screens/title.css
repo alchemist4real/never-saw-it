@@ -23,3 +23,11 @@
 }
 /* Everything but the lettering waits for the punch to land. */
 .nsi-title :is(.ti-menu, .ti-first) { animation: nsi-cut 60ms 1000ms steps(1) both; }
+@container nsi (520px <= height < 760px) { .first h1 { width: min(38cqw, 54cqh); } .ti-first p { margin-bottom: 6px; } .ti-first .act.solid { font-size: 68px; } }
+/* A small phone with the browser bars still on. */
+@container nsi (height < 352px) {
+  .nsi-title h1 { width: min(34cqw, 50cqh); }
+  .ti-menu { column-gap: 14px; width: 62cqw; }
+  .ti-menu .act { font-size: 29px; } .ti-menu .act.solid { font-size: 48px; }
+  .ti-first .act.solid { font-size: 48px; }
+}

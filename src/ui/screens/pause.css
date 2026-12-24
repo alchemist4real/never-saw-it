@@ -1,0 +1,12 @@
+.ps { position: absolute; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px; }
+.ps h1 { font-size: min(44cqh, 31cqw); line-height: .74; margin-bottom: auto; margin-left: -.03em; animation: nsi-slam 150ms var(--slam) both; transform-origin: 0 50%; }
+.ps p { font-size: 20px; max-width: 24em; padding-bottom: 12px; }
+.ps .act { font-size: clamp(32px, 6cqh, 52px); }
+.ps .act.solid { font-size: clamp(64px, 14cqh, 124px); line-height: .92; padding-top: .04em; }
+.ps .act small { padding-bottom: 6px; }
+@container nsi (height < 520px) {
+  .ps { padding-block: 12px; gap: 2px; }
+  .ps h1 { font-size: 34cqh; }
+  .ps p { font-size: 17px; padding-bottom: 4px; }
+  .ps .act { font-size: 32px; } .ps .act.solid { font-size: 58px; }
+}

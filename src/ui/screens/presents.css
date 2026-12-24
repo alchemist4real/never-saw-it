@@ -1,0 +1,13 @@
+.nsi-presents { background: var(--ink); cursor: pointer; }
+.pr { position: absolute; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; justify-content: flex-end; background: var(--ink); color: var(--paper); animation: pr-flash 1450ms steps(1) both; }
+.pr > .fit { width: min(100%, 150cqh); line-height: .98; }
+.pr p { font-size: min(18cqh, 10cqw); text-transform: none; line-height: 1; display: flex; align-items: baseline; gap: .3em; }
+.pr i { font: italic 400 .62em/1 var(--text); animation: nsi-cut 1ms 520ms steps(1) both; }
+/* Black, bulb, black with the name burnt in. */
+@keyframes pr-flash {
+  0% { background: var(--ink); color: var(--ink); }
+  9% { background: var(--paper); color: var(--ink); }
+  14%, 100% { background: var(--ink); color: var(--paper); }
+}
+@media (prefers-reduced-motion: reduce) { .pr, .pr i { animation: none !important; } }
+:root[data-still] .pr, :root[data-still] .pr i { animation: none !important; }

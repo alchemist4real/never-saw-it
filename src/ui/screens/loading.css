@@ -1,0 +1,11 @@
+.nsi-loading { background: var(--ink); animation: nsi-cut 1ms 140ms both; }
+.ld { position: absolute; inset: 0; overflow: hidden; }
+.ld p { position: absolute; left: var(--l); bottom: calc(var(--b) + .02em); font-size: min(50cqw, 84cqh); line-height: .76; animation: ld-word 2.6s steps(1) infinite; }
+.ld .ld-b { animation-delay: -1.3s; }
+.ld-lid { position: absolute; inset: 0 0 49.5%; background: var(--ink); transform: translateY(-101%); animation: ld-shut 1.3s linear infinite; }
+.ld-lid.low { inset: 49.5% 0 0; --y: 101%; transform: translateY(101%); animation-name: ld-shut-low; }
+.ld-line { position: absolute; left: var(--l); top: var(--t); font-size: 19px; }
+@keyframes ld-word { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes ld-shut { 0%, 92% { transform: translateY(-101%); } 100% { transform: none; } }
+@keyframes ld-shut-low { 0%, 92% { transform: translateY(101%); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ld p, .ld-lid { animation: none !important; } .ld .ld-a { display: none; } }

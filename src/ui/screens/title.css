@@ -1,0 +1,25 @@
+.ti { position: absolute; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.ti > * { pointer-events: auto; }
+.ti-by { font: italic 400 clamp(15px, 2.6cqh, 24px)/1 var(--text) !important; padding-bottom: clamp(7px, 1.7cqh, 16px) !important; }
+.ti-by b { font: 400 1.36em/1 var(--wood); letter-spacing: .01em; }
+/* Two lines of type 0.9 times as tall as they are wide: whichever side runs out first sets the size. */
+.nsi-title h1 { width: min(42cqw, 64cqh); }
+.ti-menu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 26px; width: 58cqw; }
+.ti-menu .act { font-size: clamp(34px, 7cqh, 60px); }
+.ti-menu .act.solid { font-size: clamp(56px, 12.5cqh, 116px); line-height: .92; padding-top: .04em; }
+.ti-links { display: flex; gap: 26px; flex-basis: 100%; }
+.ti-first p { font-size: clamp(19px, 2.6cqh, 25px); line-height: 1.25; max-width: 25em; text-wrap: balance; margin-bottom: 14px; }
+.ti-first .act.solid { font-size: clamp(56px, 12.5cqh, 116px); line-height: .92; padding-top: .04em; }
+.ti-first .ti-links { padding-top: 6px; }
+
+@container nsi (height < 520px) {
+  .nsi-title h1 { width: min(38cqw, 60cqh); }
+  .ti-menu { gap: 0 18px; width: 52cqw; }
+  .ti-menu .ti-links { flex-basis: auto; gap: 18px; }
+  .first h1 { width: min(36cqw, 52cqh); }
+  .ti-first p { font-size: 17px; line-height: 1.15; margin-bottom: 5px; }
+  .ti-first { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; width: 54cqw; }
+  .ti-first .ti-links { padding: 0; }
+}
+/* Everything but the lettering waits for the punch to land. */
+.nsi-title :is(.ti-menu, .ti-first) { animation: nsi-cut 60ms 1000ms steps(1) both; }

@@ -1,0 +1,37 @@
+.nsi-corner { background: var(--ink); }
+.cn { position: absolute; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: grid; column-gap: 5cqw;
+  grid-template: 'top head' auto 'talk head' minmax(0, 1fr) 'picks head' auto / minmax(0, 1fr) minmax(0, 1.05fr); }
+.cn-top { grid-area: top; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.cn-top p:first-child { max-width: 17em; text-wrap: balance; }
+.cn-clock { font-size: clamp(56px, 13cqh, 120px); line-height: .8; font-variant-numeric: tabular-nums; }
+.cn-head { grid-area: head; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.cn-head h2 { font: italic 400 clamp(17px, 2.7cqh, 25px)/1.2 var(--text); padding-left: 62px; }
+.cn-head .bf { flex: 1; }
+.cn-talk { grid-area: talk; align-self: center; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.cn-talk p { max-width: 30em; font-size: clamp(17px, 2.7cqh, 27px); line-height: 1.28; text-wrap: pretty; }
+.cn-talk .cn-loud { font: italic 400 clamp(24px, 4.6cqh, 44px)/1.08 var(--text); text-wrap: balance; }
+.cn-picks { grid-area: picks; }
+.cn-picks h2 { font-size: clamp(17px, 2.4cqh, 24px); padding-bottom: 4px; }
+.cn-picks ul { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid; }
+.cn-picks li { border-bottom: 1px solid; }
+.cn-picks li:nth-child(odd) { border-right: 1px solid; }
+.cn-picks .act { width: 100%; margin: 0; padding: 12px 14px 10px; font-size: clamp(34px, 5.6cqh, 52px); height: 100%; justify-content: flex-start; }
+.cn-picks li:nth-child(odd) .act { padding-left: 0; }
+.cn-picks li:nth-child(odd) .act:is(:hover, :focus-visible, .on) { padding-left: 14px; }
+.cn-picks .act:disabled { opacity: .38; }
+.cn-picks .act:disabled:hover { color: var(--paper); }
+.cn-picks .act:disabled:hover::before { transform: scaleX(0); }
+
+@container nsi (height < 520px) {
+  .cn { column-gap: 22px; padding-block: 10px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .cn-top p:first-child { max-width: none; font-size: 15px; }
+  .cn-clock { font-size: 46px; }
+  .cn-talk .cn-loud { font-size: 21px; }
+  .cn-talk p { font-size: 16px; line-height: 1.2; }
+  .cn-talk { gap: 4px; }
+  .cn-talk p:nth-child(n + 3) { display: none; }
+  .cn-picks h2 { display: none; }
+  .cn-picks .act { font-size: 28px; padding-block: 7px 6px; }
+  .cn-picks .act small { font-size: 15px; }
+  .cn-head { gap: 5px; } .cn-head h2 { font-size: 16px; line-height: 1.1; white-space: nowrap; }
+}

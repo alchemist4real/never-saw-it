@@ -82,7 +82,7 @@ saw it start. If he believed it, he has already moved.
   with recency decay. `p(x)` is evaluated the instant a windup begins.
   - `p >= readAt` (~.50): **READ**. Auto-slip. Thrower is exposed; reader gets a counter window.
   - `p >= halfAt` (~.27): **HALF**. Auto-block, most damage absorbed.
-  - below: **BLIND**. It lands. `bits = -log2 p`. Damage grows with bits squared.
+  - below: **BLIND**. It lands. `bits = -log2 p`. Damage climbs steeply with bits (`surprise()` in `tables.ts`): a guess stings, a lie drops him.
 - A fighter who is mid-punch, stunned, or already committed to a reflex has no reflex.
   Feints, trades and counters all fall out of this one rule.
 - **Manual defence** overrides your reflexes (evade / block / hit / CRUSH):

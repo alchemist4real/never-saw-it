@@ -1,0 +1,115 @@
+/* Ink and newsprint. Red and blue exist only for belief: use them through --his, nowhere else. */
+@font-face { font-family: 'League Gothic'; font-weight: 400; font-display: swap;
+  src: url('@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'League Gothic'; font-weight: 400; font-display: swap;
+  src: url('@fontsource/league-gothic/files/league-gothic-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 400; font-display: swap;
+  src: url('@fontsource/old-standard-tt/files/old-standard-tt-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 400; font-display: swap;
+  src: url('@fontsource/old-standard-tt/files/old-standard-tt-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 400; font-style: italic; font-display: swap;
+  src: url('@fontsource/old-standard-tt/files/old-standard-tt-latin-400-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 700; font-display: swap;
+  src: url('@fontsource/old-standard-tt/files/old-standard-tt-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+
+:root {
+  --paper: #e9e6df;
+  --paper-2: #d6d2c8;
+  --ink: #0b0b0c;
+  --ink-2: #3a3936;
+  --red: #ff2b1c;
+  --blue: #1f5bff;
+  --wood: 'League Gothic', 'Haettenschweiler', 'Impact', 'Arial Narrow', sans-serif;
+  --text: 'Old Standard TT', 'Georgia', 'Times New Roman', serif;
+  /* Fast in, dead stop. A press, not a spring. */
+  --slam: cubic-bezier(.2, .9, .1, 1);
+}
+
+/* Every screen is a .nsi filling #root, which is always wider than tall (src/app/orient.ts turns the stage on an upright phone).
+   Only container units and @container in here: vw, vh and orientation queries see the unturned viewport. */
+.nsi {
+  --pad: 16px;
+  --t: max(var(--pad), env(safe-area-inset-top, 0px));
+  --r: max(var(--pad), env(safe-area-inset-right, 0px));
+  --b: max(var(--pad), env(safe-area-inset-bottom, 0px));
+  --l: max(var(--pad), env(safe-area-inset-left, 0px));
+  position: absolute; inset: 0; container: nsi / size; overflow: hidden;
+  color: var(--paper); font: 400 17px/1.35 var(--text);
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none; outline: 0;
+}
+/* Turned a quarter clockwise, the notch is on the left hand and the home bar on the right. */
+.turned .nsi {
+  --t: max(var(--pad), env(safe-area-inset-right, 0px));
+  --r: max(var(--pad), env(safe-area-inset-bottom, 0px));
+  --b: max(var(--pad), env(safe-area-inset-left, 0px));
+  --l: max(var(--pad), env(safe-area-inset-top, 0px));
+}
+@container stage (height < 520px) { .nsi { --pad: 12px; } }
+@container stage (width > 960px) and (height > 560px) { .nsi { --pad: 40px; font-size: clamp(18px, 2.3cqh, 24px); } }
+.nsi *, .nsi *::before, .nsi *::after { box-sizing: border-box; }
+.nsi :where(h1, h2, h3, p, ul, ol, dl, dd, dt, figure, figcaption, table, fieldset, legend) { margin: 0; padding: 0; border: 0; font: inherit; }
+.nsi :where(ul, ol) { list-style: none; }
+.nsi :where(button, input) { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+.nsi :where(button) { cursor: pointer; text-align: left; touch-action: manipulation; }
+.nsi :where(button:disabled) { cursor: default; }
+.nsi canvas { display: block; }
+.nsi .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.wood { font-family: var(--wood); font-weight: 400; line-height: .86; text-transform: uppercase; letter-spacing: 0; font-kerning: normal; }
+
+/* The only control style: a wood-type word. Under the hand it takes ink. */
+.act {
+  position: relative; display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  min-height: 44px; min-width: 44px; padding: 0 .18em; margin-left: -.18em; isolation: isolate;
+  font-family: var(--wood); font-size: 40px; line-height: 1; text-transform: uppercase; color: var(--paper); white-space: nowrap;
+}
+.act::before { content: ''; position: absolute; inset: 2px 0; background: var(--paper); z-index: -1;
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform 90ms steps(4); }
+.act:focus-visible { outline: 0; }
+.act:is(:focus-visible, .on, .solid)::before { transform: none; }
+.act:is(:focus-visible, .on, .solid) { color: var(--ink); }
+.act.solid { padding: 0 .3em; margin-left: 0; }
+.act.solid:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+.act:active { transform: translate(2px, 3px); }
+.act small { white-space: normal; font: italic 400 clamp(16px, 2.3cqh, 22px)/1.2 var(--text); text-transform: none; }
+@media (hover: hover) {
+  .act:hover::before { transform: none; }
+  .act:hover { color: var(--ink); }
+}
+/* On newsprint the same control is ink. */
+.onpaper { color: var(--ink); }
+.onpaper .act { color: var(--ink); }
+.onpaper .act::before { background: var(--ink); }
+.onpaper .act:is(:focus-visible, .on, .solid) { color: var(--paper); }
+.onpaper .act.solid:focus-visible { outline-color: var(--ink); }
+@media (hover: hover) { .onpaper .act:hover { color: var(--paper); } }
+
+/* Plain links in the text face. */
+.lnk { white-space: nowrap; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; font: 400 clamp(18px, 2.3cqh, 24px)/1.2 var(--text);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.lnk:focus-visible, .nsi :where(input, [tabindex="0"]):focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+@media (hover: hover) { .lnk:hover { text-decoration-thickness: 3px; } }
+
+.newsprint { background-color: var(--paper); background-image: var(--grain, none); color: var(--ink); }
+.worn { -webkit-mask-image: var(--worn, none); mask-image: var(--worn, none); }
+/* Whose head we are looking into. */
+.belief-0 { --his: var(--red); }
+.belief-1 { --his: var(--blue); }
+
+.scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: currentColor transparent; }
+
+@keyframes nsi-cut { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nsi-slam { from { transform: scale(1.35); opacity: 0; } 60% { transform: scale(.985); opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* The setting inside the game counts as much as the one in the OS: the shell puts data-still on <html>. */
+:root[data-still] .nsi *, :root[data-still] .nsi *::before, :root[data-still] .nsi *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  .nsi *, .nsi *::before, .nsi *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; }
+}

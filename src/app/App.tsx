@@ -7,6 +7,7 @@ import { LocalMatch } from './match';
 import { goLandscape } from './orient';
 import { getSave, patchSave, subscribeSave } from './store';
 
+const Presents = lazy(() => import('../ui/screens/Presents'));
 const Title = lazy(() => import('../ui/screens/Title'));
 const Card = lazy(() => import('../ui/screens/Card'));
 const Corner = lazy(() => import('../ui/screens/Corner'));
@@ -33,6 +34,7 @@ const seed = () => (Math.random() * 0x7fffffff) | 0;
 export function App({ director, canvas }: { director: Director; canvas: HTMLCanvasElement }) {
   const save = useSyncExternalStore(subscribeSave, getSave);
   const [screen, setScreen] = useState<Screen>('title');
+  const [presented, setPresented] = useState(false);
   const [mode, setMode] = useState<Mode | null>(null);
   const [roster, setRoster] = useState<Opponent[]>([]);
   const [paused, setPaused] = useState(false);
@@ -48,6 +50,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
   const lobby = useRef<Lobby | null>(null);
   const cancelNet = useRef<(() => void) | null>(null);
   const netRun = useRef(0);
+  const walkover = useRef(false);
   const screenRef = useRef(screen);
   screenRef.current = screen;
 
@@ -59,10 +62,12 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     setScreen(s);
   }, []);
   const home = useCallback(() => {
+    // Hangs up an online opponent waiting on a rematch. The demo behind the menus is left alone.
+    if (screenRef.current === 'fight' || screenRef.current === 'paper') { director.clear(); canvas.classList.remove('lit'); }
     cancelNet.current?.(); cancelNet.current = null; netRun.current++;
     setNet({ status: 'idle' }); setPaused(false); setSettingsOver(false); setCorner(null); setGym(null); setMode(null); setResult(null);
     setScreen('title');
-  }, []);
+  }, [director, canvas]);
   useEffect(() => {
     const pop = () => {
       if (screenRef.current === 'fight') { history.pushState({ s: 'fight' }, ''); setPaused(true); director.pause(true); return; }
@@ -152,6 +157,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     const rec = m.kind === 'gym' ? null : new b.ShadowRecorder(side);
     const script = bout.onFrame;
     let cornerFor = 0;
+    const who = opp ? opp.look.frame : 'n';
     bout.onFrame = (f: FrameInfo) => {
       script?.(f);
       rec?.frame(f);
@@ -163,7 +169,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
           cornerFor = key;
           setCorner({
             round: st.round, mySide: side, cards: [st.f[side].card, st.f[other(side)].card],
-            insights: b.insight(st, side), aboutHim: b.insightAboutHim(st, side), belief: beliefAbout(st.f[other(side)], st.f[side]).slice(),
+            insights: b.insight(st, side, who), aboutHim: b.insightAboutHim(st, side, who), belief: beliefAbout(st.f[other(side)], st.f[side]).slice(),
             picks: [
               { mask: IN.WATER, label: 'WATER', line: 'Your wind comes back.' },
               { mask: IN.CUTMAN, label: 'CUTMAN', line: 'Your chin comes back.' },
@@ -177,6 +183,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
       } else if (cornerFor) { cornerFor = 0; setCorner(null); }
     };
     bout.headline = (won) => {
+      if (m.kind === 'online' && walkover.current) return won ? 'Won it standing still' : 'Gone before the bell';
       const list = opp && won !== null ? (won ? opp.headlineWin : opp.headlineLose) : [];
       return list.length ? list[(Math.random() * list.length) | 0] : '';
     };
@@ -207,10 +214,13 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
   const profile = (): NetProfile => { const s = getSave(); return { name: s.settings.name.trim().slice(0, 16) || 'STRANGER', look: s.look, southpaw: s.southpaw }; };
   const seat = (m: OnlineMatch) => {
     cancelNet.current = null;
+    walkover.current = false;
     setNet({ status: 'found', rtt: m.rtt });
     m.onStatus((status, detail) => {
       setNet((n) => ({ ...n, status, error: detail, rtt: m.rtt }));
       if (status === 'lost' || status === 'error') {
+        // A walkover ends the fight properly and goes to press like any other result.
+        if (m.cur.phase === Phase.OVER) { walkover.current = true; return; }
         if (screenRef.current === 'fight') { director.clear(); setCorner(null); setLoading(false); setScreen('online'); }
       }
     });
@@ -242,14 +252,15 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
 
   const next = mode?.kind === 'gym' ? () => go('card')
     : mode?.kind === 'card' && result?.won && mode.i + 1 < roster.length ? () => start({ kind: 'card', i: mode.i + 1 }) : undefined;
+  const foe = mode?.kind === 'card' ? roster[mode.i]?.look.frame : mode?.kind === 'online' ? mode.match.remote.look.frame : mode?.kind === 'shadow' ? mode.data.look.frame : 'm';
   const oppLine = mode?.kind === 'card' ? roster[mode.i]?.tagline ?? '' : mode?.kind === 'shadow' ? 'He fights like someone you know.' : '';
   const ui = (s: Parameters<NonNullable<typeof director.audio>['ui']>[0]) => director.audio?.ui(s);
-  const quit = () => { director.clear(); canvas.classList.remove('lit'); home(); };
 
   return (
     <Suspense fallback={null}>
       <div className="shell" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button,a')) ui('select'); }}>
-        {screen === 'title' && (
+        {!presented && <Presents onDone={() => setPresented(true)} />}
+        {presented && screen === 'title' && (
           <Title firstTime={!save.gymDone} hasShadow={!!save.shadow} onGym={() => start({ kind: 'gym' })} onCard={() => go('card')}
             onShadow={() => go('shadow')} onOnline={() => go('online')} onSettings={() => go('settings')} />
         )}
@@ -276,16 +287,16 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
           <>
             <Hud bus={director.bus} mySide={mode.kind === 'online' ? (mode.match.mySide as Side) : 0} names={names}
               showTouch={matchMedia('(pointer: coarse)').matches} handed={save.settings.handed} belief={save.settings.belief} />
-            {gym && <GymOverlay gym={gym} bus={director.bus} input={director.input} onSkip={quit} />}
+            {gym && <GymOverlay gym={gym} bus={director.bus} input={director.input} onSkip={home} />}
           </>
         )}
         {screen === 'fight' && corner && <Corner {...corner} />}
         {screen === 'fight' && loading && <Loading />}
         {screen === 'fight' && paused && !settingsOver && (
-          <Pause onResume={() => { setPaused(false); director.pause(false); }} onQuit={quit} onSettings={() => setSettingsOver(true)} live={mode?.kind === 'online'} />
+          <Pause onResume={() => { setPaused(false); director.pause(false); }} onQuit={home} onSettings={() => setSettingsOver(true)} live={mode?.kind === 'online'} />
         )}
         {screen === 'paper' && result && (
-          <Paper result={result} opponentTagline={oppLine} onRematch={rematch} onNext={next} onMenu={home}
+          <Paper result={result} opponentTagline={oppLine} onRematch={rematch} onNext={next} onMenu={home} opponentFrame={foe}
             onShare={(blob, text) => void share(blob, text)} siteUrl={site()} />
         )}
       </div>

@@ -1,0 +1,23 @@
+.fg { position: absolute; inset: 0 auto 0 0; width: 46cqw; padding: var(--t) 0 var(--b) var(--l); display: flex; flex-direction: column; gap: 18px; }
+.fg > header { display: flex; gap: 10px; }
+.fg > header .act { font-size: clamp(44px, 9cqh, 76px); margin: 0; padding: .02em .22em 0; }
+.fg > header .act.on:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+.fg-set { flex: 0 1 auto; min-height: 0; border-top: 5px solid; animation: nsi-cut 60ms steps(1) both; }
+.fg-line { display: grid; grid-template-columns: 7em minmax(0, 1fr); align-items: center; gap: 14px; min-height: clamp(56px, 9cqh, 96px); padding: 6px 0; border-bottom: 1px solid; }
+.fg-line > p { font-size: clamp(17px, 2.6cqh, 26px); }
+.fg-line .words { justify-content: flex-start; }
+.fg-line .ruler { width: 100%; max-width: 440px; }
+.fg-done { margin-top: auto; align-self: flex-start; font-size: clamp(52px, 11cqh, 96px); line-height: .92; padding-top: .04em !important; }
+.wedge { display: flex; max-width: 440px; border: 1px solid var(--paper); }
+.wedge button { flex: 1; height: clamp(44px, 6cqh, 62px); min-width: 0; position: relative; }
+.wedge button[aria-pressed=true]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; background: currentColor; }
+.wedge button:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; z-index: 1; }
+
+@container nsi (height < 520px) {
+  .fg { padding-block: 10px; gap: 6px; width: 50cqw; }
+  .fg > header .act { font-size: 38px; }
+  .fg-line { min-height: 50px; padding: 3px 0; grid-template-columns: 4.9em minmax(0, 1fr); gap: 8px; }
+  .fg-line > p { font-size: 16px; }
+  .fg-set { flex: 1; }
+  .fg-done { position: absolute; top: 10px; right: -10px; translate: 100% 0; font-size: 44px; }
+}

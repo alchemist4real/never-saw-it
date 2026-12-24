@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net lab</title>
+<style>
+  body { margin: 0; padding: 16px; background: #e9e6df; color: #0b0b0c; font: 15px/1.5 'Old Standard TT', Georgia, serif; }
+  h1 { font: 32px/1 'League Gothic', Impact, sans-serif; margin: 0 0 12px; }
+  button, input, select { font: inherit; background: none; color: inherit; border: 1px solid #0b0b0c; padding: 8px 12px; margin: 0 6px 6px 0; }
+  pre { white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+</style>
+<h1>NET LAB</h1>
+<div>
+  <select id="path"><option value="both">direct, then relay</option><option value="rtc">direct only</option><option value="relay">relay only</option></select>
+  <button id="host">Open a room</button><input id="code" size="6" placeholder="code"><button id="join">Join</button><button id="quick">Quick match</button>
+  <button id="again">Rematch</button><button id="leave">Leave</button>
+</div>
+<pre id="now"></pre><pre id="log"></pre>
+<script type="module" src="./net-lab.ts"></script>

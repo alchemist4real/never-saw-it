@@ -1,0 +1,60 @@
+.on { position: absolute; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; }
+.on-idle { background: var(--ink); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 6cqw; }
+.on-left { grid-area: 2 / 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.on-idle section p { font-size: clamp(18px, 2.7cqh, 27px); padding-top: 6px; }
+.on-quick .act { font-size: min(25cqh, 11.4cqw); line-height: .86; padding-top: .05em; }
+.on-friend .act { font-size: min(13cqh, 8cqw); }
+.on-bad { grid-column: 1 / -1; font-size: 19px; margin-bottom: 14px !important; border-block: 1px solid; padding: 8px 0 !important; }
+.on-bad b { font-size: 30px; font-weight: 400; margin-right: 10px; }
+
+.on-blocks { display: flex; gap: 7px; }
+.on-blocks b { font-weight: 400; flex: 1; display: grid; place-items: center; background: var(--paper); color: var(--ink); aspect-ratio: .68; font-size: 25cqw; line-height: .9; overflow: hidden; }
+.on-blocks b:nth-child(1) { translate: 0 2px; } .on-blocks b:nth-child(2) { translate: 0 -5px; rotate: -.5deg; } .on-blocks b:nth-child(4) { translate: 0 4px; rotate: .6deg; } .on-blocks b:nth-child(5) { translate: 0 -2px; }
+.on-blocks.slots b { translate: none; rotate: none; background: none; box-shadow: inset 0 -4px var(--paper); color: var(--paper); }
+.on-blocks.slots b.set { background: var(--paper); color: var(--ink); }
+.on-blocks.slots b.here { box-shadow: inset 0 -12px var(--paper); }
+
+/* The case: every sort a room code can be set from, a thumb wide. */
+.on-join { grid-area: 2 / 2; align-self: end; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 66cqh; justify-self: end; }
+.on-join h2 { font-size: clamp(18px, 2.7cqh, 27px); }
+.on-join > div:first-of-type { container: entry / inline-size; }
+.on-join .on-blocks b { font-size: 18cqi; aspect-ratio: 1.02; }
+.on-case { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid; border-width: 1px 0 0 1px; }
+.on-case button { min-height: 44px; height: 9.6cqh; font-size: clamp(27px, 5cqh, 44px); line-height: 1; text-align: center; border: 1px solid var(--paper); border-width: 0 1px 1px 0; }
+.on-case .on-del { grid-column: span 2; font-size: clamp(22px, 4cqh, 34px); }
+.on-case button:is(:focus-visible, :active) { background: var(--paper); color: var(--ink); }
+.on-case button:disabled { color: rgb(233 230 223 / .45); }
+@media (hover: hover) { .on-case button:not(:disabled):hover { background: var(--paper); color: var(--ink); } }
+
+.on-name { display: flex; align-items: baseline; gap: 12px; }
+.on-name label { font-size: clamp(18px, 2.5cqh, 25px); white-space: nowrap; }
+.on-name input { font: 700 clamp(20px, 2.8cqh, 28px)/1.2 var(--text); height: 44px; width: 11em; min-width: 0; border-bottom: 1px solid; user-select: text; -webkit-user-select: text; }
+.on-name input::placeholder { color: var(--paper); opacity: .7; font-style: italic; font-weight: 400; }
+.on-name .lnk { margin-left: auto; }
+
+.on-wait { justify-content: flex-end; gap: clamp(10px, 3cqh, 30px); max-width: 1100px; }
+.on-code { width: min(100%, 118cqh); container: code / inline-size; }
+.on-code .on-blocks { gap: 1.6cqi; } .on-code .on-blocks b { font-size: 26cqi; }
+.on-code .on-blocks b { animation: on-set 90ms var(--slam) both; }
+.on-code b:nth-child(2) { animation-delay: 70ms !important; } .on-code b:nth-child(3) { animation-delay: 140ms !important; } .on-code b:nth-child(4) { animation-delay: 210ms !important; } .on-code b:nth-child(5) { animation-delay: 280ms !important; }
+@keyframes on-set { from { transform: translateY(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.on-line { font-size: clamp(20px, 3.4cqh, 28px) !important; line-height: 1.2 !important; max-width: 22em; text-wrap: balance; }
+.on-do { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 24px; }
+.on-do .act { font-size: clamp(32px, 6cqh, 50px); }
+.on-do .act.solid { font-size: clamp(50px, 11cqh, 96px); line-height: .92; padding-top: .04em; }
+
+@container nsi (height < 520px) {
+  .on-idle { gap: 0 26px; } .on-join { max-width: none; }
+  .on-bad { font-size: 16px; padding: 0 !important; margin-bottom: 4px !important; } .on-bad b { font-size: 21px; }
+  .on-idle section p { font-size: 16px; padding-top: 2px; line-height: 1.2; }
+  .on-quick .act { font-size: min(21cqh, 10.4cqw); }
+  .on-join { gap: 6px; align-self: stretch; justify-content: space-between; }
+  .on-join h2 { font-size: 16px; line-height: 1.1; }
+  .on-join .on-blocks b { aspect-ratio: auto; height: min(19cqh, 84px); font-size: min(18cqh, 78px); }
+  .on-case button { height: auto; min-height: min(44px, 12.4cqh); }
+  .on-name label { font-size: 16px; } .on-name input { font-size: 19px; }
+  .on-code { width: min(62cqw, 100%); }
+  .on-wait { gap: 8px; }
+  .on-line { font-size: 18px !important; }
+  .on-name .lnk { font-size: 17px; }
+}

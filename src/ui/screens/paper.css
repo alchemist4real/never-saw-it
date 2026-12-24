@@ -1,0 +1,93 @@
+.nsi-paper { background: var(--ink); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; }
+.pp-press { min-height: 0; padding: var(--t) 28px 60px var(--l); }
+.pp-press:focus-visible { outline: 0; }
+.pp-press:focus-visible .pp-sheet { outline: 3px solid var(--paper); outline-offset: 5px; }
+.pp-sheet { container: sheet / inline-size; max-width: max(1180px, 150cqh); margin-inline: auto; padding: 14px 26px 40px; position: relative; }
+
+.pp-rail { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 10px; padding: var(--t) var(--r) var(--b) 0; }
+.pp-rail .act { font-size: 44px; }
+.pp-rail .act.solid { font-size: 64px; }
+.pp-rail .lnk { margin-top: 6px; }
+
+/* nameplate */
+.pp-name { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; }
+.pp-name h2 { font: 700 clamp(30px, 8.2cqi, 124px)/1 var(--text); letter-spacing: -.022em; white-space: nowrap; }
+.pp-ear { font: italic 400 15px/1.2 var(--text) !important; max-width: 15ch; text-wrap: balance; }
+.pp-ear:last-child { justify-self: end; text-align: right; }
+.pp-date { display: flex; justify-content: space-between; gap: 16px; border-block: 1px solid; margin-top: 6px !important; padding: 5px 0 !important; font: 400 15px/1.2 var(--text) !important; position: relative; }
+.pp-date::after { content: ''; position: absolute; inset: auto 0 -4px; height: 1px; background: currentColor; }
+
+/* Above the fold is composed to the screen: the photograph takes whatever height the type leaves. */
+.pp-fold { display: flex; flex-direction: column; height: calc(100cqh - var(--t) - 58px); min-height: 300px; }
+.pp-front { flex: 1; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px 24px; padding-top: 16px; }
+.pp-head { margin: 0; grid-column: 1 / -1; }
+.pp-head span { display: block; white-space: nowrap; transform-origin: 0 50%; }
+.pp-fig { display: flex; flex-direction: column; min-height: 0; }
+.pp-photo { flex: 1; min-height: 0; position: relative; background: var(--paper-2); outline: 1px solid var(--ink); overflow: hidden; }
+.pp-photo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pp-cap { display: flex; justify-content: space-between; gap: 20px; padding-top: 5px; font: italic 400 15px/1.25 var(--text); }
+.pp-cap span + span { white-space: nowrap; }
+/* Column wrap: a quote that does not fit goes to a second column nobody sees, instead of being cut in half. */
+.pp-lead { display: flex; flex-flow: column wrap; align-content: flex-start; gap: 16px; min-width: 0; min-height: 0; overflow: hidden; }
+.pp-lead > * { width: 100%; }
+.pp-joke { display: flex; flex-direction: column; gap: 10px; }
+.pp-joke .wood { white-space: nowrap; transform-origin: 0 50%; line-height: .74 !important; padding-top: .02em !important; }
+/* The spot colour goes on last, from its own plate, and never lands quite true. */
+.pp-joke b { display: inline-block; white-space: pre; font-weight: inherit; color: var(--his); position: relative; left: 1.2px; top: -.8px; }
+
+/* below it */
+.pp-body { display: grid; gap: 22px; padding-top: 16px; border-top: 1px solid; margin-top: 18px; }
+.pp-deck { font: 700 23px/1.15 var(--text) !important; text-wrap: balance; }
+.pp-cols { font-size: 16.5px; line-height: 1.32; text-align: justify; hyphens: auto; columns: 2 220px; column-gap: 22px; column-rule: 1px solid; }
+.pp-cols p + p { text-indent: 1.2em; }
+.pp-quote { margin: 18px 0 0; border-block: 3px double; padding: 12px 0; }
+.pp-quote p { font: italic 400 27px/1.12 var(--text); text-wrap: balance; }
+.pp-quote footer { padding-top: 6px; font-size: 15px; }
+.pp-box { width: 100%; border-collapse: collapse; font-size: 16px; }
+.pp-box caption { font-size: 34px; text-align: left; padding-bottom: 4px; }
+.pp-box :is(th, td) { font-weight: 400; text-align: right; padding: 4px 0 4px 10px; border-bottom: 1px solid; font-variant-numeric: tabular-nums; vertical-align: baseline; }
+.pp-box td { font-weight: 700; }
+.pp-box thead th { font-style: italic; }
+.pp-box tr > :first-child { text-align: left; padding-left: 0; }
+.pp-tag { font: italic 400 18px/1.25 var(--text) !important; padding-top: 14px !important; text-wrap: balance; }
+.pp-small { columns: 2 200px; column-gap: 22px; column-rule: 1px solid; }
+.pp-small section { break-inside: avoid; padding-bottom: 12px; }
+.pp-small h3 { font: 700 17px/1.2 var(--text); }
+.pp-colophon { grid-column: 1 / -1; border-top: 1px solid; padding-top: 10px !important; font-size: 15px !important; font-style: italic !important; }
+.pp-small p { font-size: 15.5px; line-height: 1.28; }
+
+/* The quote runs beside the picture when there is height for it, otherwise at the foot of the story. */
+.pp-lead .pp-quote { display: none; margin-top: auto; border-bottom: 0; }
+@container nsi (height > 740px) { .pp-lead .pp-quote { display: block; } .pp-story .pp-quote { display: none; } }
+@container sheet (inline-size > 700px) {
+  .pp-body { grid-template-columns: minmax(0, 1fr) 290px; column-gap: 24px; }
+  .pp-side { border-left: 1px solid; padding-left: 24px; }
+  .pp-small { grid-column: 1 / -1; columns: 5 150px; border-top: 1px solid; padding-top: 14px; }
+}
+@container nsi (height < 520px) {
+  .pp-press { padding: 8px 14px 24px var(--l); }
+  .pp-sheet { padding: 4px 14px 20px; }
+  .pp-fold { height: calc(100cqh - 26px); min-height: 0; }
+  .pp-ear { display: none; }
+  .pp-name { display: block; text-align: center; }
+  .pp-name h2 { font-size: 29px; }
+  .pp-date { font-size: 12.5px !important; padding: 1px 0 !important; margin-top: 2px !important; white-space: nowrap; }
+  .pp-front { padding-top: 9px; gap: 8px 14px; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); }
+  .pp-cap { font-size: 13px; padding-top: 2px; } .pp-cap span + span { display: none; }
+  .pp-lead { gap: 9px; }
+  .pp-joke { gap: 6px; }
+  .pp-deck { font-size: 16px !important; }
+  .pp-rail { gap: 4px; padding-block: 10px; }
+  .pp-rail .act { font-size: 27px; }
+  .pp-rail .act.solid { font-size: 38px; }
+  .pp-rail .lnk { margin: 0; }
+}
+
+/* Off the press: sheet in, black plate, then the colour plate. 1.15 s, and any key or tap skips it. */
+.nsi-paper:not(.dry) .pp-sheet { animation: pp-feed 420ms var(--slam) both; }
+.nsi-paper:not(.dry) :is(.pp-front, .pp-body, .pp-name, .pp-date) { animation: pp-black 90ms 430ms steps(2) both; }
+.nsi-paper:not(.dry) .pp-joke b { animation: pp-colour 200ms 900ms var(--slam) both; }
+.nsi-paper:not(.dry) .pp-rail { animation: nsi-cut 120ms 1050ms both; }
+@keyframes pp-feed { from { transform: translateY(-104%); } 70% { transform: translateY(0); } 82% { transform: translateY(-9px); } to { transform: none; } }
+@keyframes pp-black { from { opacity: 0; transform: translate(3px, 4px); } to { opacity: 1; transform: none; } }
+@keyframes pp-colour { 0% { opacity: 0; transform: translate(-14px, 9px); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }

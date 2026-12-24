@@ -1,0 +1,6 @@
+.mark { display: block; width: 100%; height: auto; overflow: visible; }
+/* 70 ms of travel. Slow enough to have happened, too fast to have been seen. */
+.mark.live .mark-glove { animation: mark-punch 70ms 900ms linear both; }
+.mark.live .mark-type { animation: mark-rock 260ms 960ms var(--slam) both; }
+@keyframes mark-punch { from { transform: translateX(1700px); } to { transform: none; } }
+@keyframes mark-rock { 0% { transform: none; } 14% { transform: translate(-70px, 16px); } 45% { transform: translate(22px, -6px); } to { transform: none; } }

@@ -1,0 +1,12 @@
+node_modules
+dist
+.vercel
+*.log
+.DS_Store
+.shots
+src-tauri/target
+*.keystore
+*.jks
+keystore.properties
+*.apk
+*.aab

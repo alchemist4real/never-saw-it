@@ -61,7 +61,7 @@ export default function Online(p: OnlineProps) {
     return (
       <Screen name="online" label={title} onBack={p.onCancel}>
         <Ground solid={0.7} end={0.98} />
-        <div className={`on on-wait ${room ? 'room' : ''}`} aria-live="polite">
+        <div className={`on-page on-wait ${room ? 'room' : ''}`} aria-live="polite">
           {room ? (
             <p className="on-code"><span className="sr">{`Room code ${p.code!.split('').join(' ')}`}</span><Blocks code={p.code!} /></p>
           ) : <Fit as="h1" max={420}>{title}</Fit>}
@@ -77,7 +77,7 @@ export default function Online(p: OnlineProps) {
 
   return (
     <Screen name="online" label="Online" onBack={p.onBack}>
-      <div className="on on-idle">
+      <div className="on-page on-idle">
         {bad && <p className="on-bad" role="alert"><b className="wood">{status === 'lost' ? 'They left' : 'No answer'}</b> {p.error ?? (status === 'lost' ? 'It does not go on anybody\u2019s record.' : 'Check the code, or the wire.')}</p>}
         <div className="on-left">
           <section className="on-quick">

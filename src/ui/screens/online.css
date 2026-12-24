@@ -1,4 +1,4 @@
-.on { position: absolute; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; }
+.on-page { position: absolute; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; }
 .on-idle { background: var(--ink); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 6cqw; }
 .on-left { grid-area: 2 / 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 .on-idle section p { font-size: clamp(18px, 2.7cqh, 27px); padding-top: 6px; }

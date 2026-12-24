@@ -9,6 +9,8 @@ import { DEFAULT_LOOK } from '../src/app/store';
 import type { NetStatus } from '../src/contracts';
 import type { Settings as S } from '../src/ui/screens/types';
 
+// The game prefetches every screen, so every stylesheet is on the page at once. Test it like that.
+void Promise.all(Object.values(import.meta.glob('../src/ui/**/*.css')).map((load) => load()));
 const q = new URLSearchParams(location.search), s = q.get('s') ?? 'title', v = q.get('v') ?? '';
 const log = (n: string) => (...a: unknown[]) => { console.log('call', n, ...a); (window as unknown as { calls: unknown[] }).calls.push([n, ...a]); };
 (window as unknown as { calls: unknown[] }).calls = [];

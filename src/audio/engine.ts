@@ -40,10 +40,8 @@ export class Engine {
   private heat = 0; private mood = 0;
   private nextHeart = 0; private nextPant = 0; private nextFoot = 0; private nextBulb = 0;
   private clappedRound = 0;
-  private hurtUntil = 0;
   private replaySrc: AudioBufferSourceNode | null = null;
   private replayGain: GainNode;
-  private vMaster = 1; private vMusic = 1;
 
   constructor(readonly ctx: BaseAudioContext, readonly bank: Bank, seed = (Math.random() * 1e9) | 0) {
     this.rand = rng(seed);
@@ -150,8 +148,8 @@ export class Engine {
   }
 
   setVolume(master: number, music: number): void {
-    this.vMaster = clamp(master, 0, 1); this.vMusic = clamp(music, 0, 1);
-    this.mx.to(this.mx.master.gain, this.vMaster ** 2, 0.03); this.mx.to(this.mx.musicVol.gain, this.vMusic ** 2, 0.05);
+    const m = clamp(master, 0, 1), mu = clamp(music, 0, 1);
+    this.mx.to(this.mx.master.gain, m ** 2, 0.03); this.mx.to(this.mx.musicVol.gain, mu ** 2, 0.05);
   }
 
   /** Keep the band ahead of the clock. From frame() and from a slow timer, so menus without frames still swing. */
@@ -297,7 +295,7 @@ export class Engine {
         break;
       case 'up':
         this.crowd.hush = 0; this.crowd.heat = 0.8; this.crowd.roar(now, 0.32); mx.play('claps', 'crowd', 0.25, 1, 0.4, now + 0.5); mx.play('claps', 'crowd', 0.2, 1.07, -0.5, now + 0.9);
-        mx.cut(mx.muffle.frequency, 20000, 0.5); mx.cut(mx.crowdDuck.gain, 1, 0.2); this.hurtUntil = 0; this.heat = 0.45;
+        mx.cut(mx.muffle.frequency, 20000, 0.5); mx.cut(mx.crowdDuck.gain, 1, 0.2); this.heat = 0.45;
         this.foot(0.3, 0);
         break;
       case 'cornerPick': if (e.side === my) mx.play('ui_stamp', 'ui', 0.6); break;
@@ -364,7 +362,6 @@ export class Engine {
     mx.play('body1', 'head', 0.22 + 0.4 * w, 0.85, pan * 0.4, 0, 340, 2);
     if (!big && w < 0.42) return;
     const deep = big ? 1 : clamp((w - 0.3) * 1.2, 0.2, 0.8), hold = 0.25 + 0.5 * deep;
-    this.hurtUntil = now + hold + 1.5;
     const m = mx.muffle.frequency;
     mx.to(m, lerp(1500, 330, deep), 0.012, now + 0.09); mx.to(m, 20000, 0.5 + 0.55 * deep, now + 0.09 + hold);
     mx.cut(mx.verbOut.gain, 0.12, 0.05); mx.to(mx.verbOut.gain, 0.5, 0.6, now + hold + 0.4);

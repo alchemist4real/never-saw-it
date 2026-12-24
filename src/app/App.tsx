@@ -39,7 +39,7 @@ const brains = () => import('../brain');
 const gymMod = () => import('../gym');
 const netMod = () => import('../net');
 
-type Mode = { kind: 'gym' } | { kind: 'card'; i: number } | { kind: 'shadow'; data: ShadowData } | { kind: 'online'; match: OnlineMatch };
+type Mode = { kind: 'gym'; lesson: 1 | 2 } | { kind: 'card'; i: number } | { kind: 'shadow'; data: ShadowData } | { kind: 'online'; match: OnlineMatch };
 type Screen = 'title' | 'card' | 'shadow' | 'online' | 'settings' | 'fighter' | 'fight' | 'paper';
 
 const me = (southpaw: boolean): FighterSpec => ({ id: 'me', body: { ...PLAYER_BODY, southpaw }, mind: PLAYER_MIND });
@@ -103,8 +103,8 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
   }, [director, save.settings]);
   useEffect(() => {
     if (!presented) return;
-    void (async () => { for (const l of later) { await new Promise<void>((ok) => idle(ok)); await l().catch(() => undefined); } })();
-  }, [presented]);
+    void (async () => { await director.loadAudio().catch(() => undefined); for (const l of later) { await new Promise<void>((ok) => idle(ok)); await l().catch(() => undefined); } })();
+  }, [presented, director]);
   useEffect(() => {
     const sfx = (e: Event) => director.audio?.ui((e as CustomEvent).detail);
     addEventListener('nsi:sfx', sfx);
@@ -172,7 +172,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     let opp: Opponent | null = null;
 
     if (m.kind === 'gym') {
-      const g = (await gymMod()).createGym(s.southpaw);
+      const g = (await gymMod()).createGym(s.southpaw, m.lesson);
       opp = b.GYM_PARTNER;
       bout = { match: g.match, looks: [s.look, opp.look], southpaw: [s.southpaw, opp.spec.body.southpaw], names: [myName, opp.name], pov: 'fighter', onFrame: (f) => g.onFrame(f) };
       setGym(g);
@@ -285,7 +285,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
   const share = async (blob: Blob, text: string) => { const s = await import('../native/share'); await s.shareImage(blob, text, site()); };
   const shareText = async (text: string, url: string) => { const s = await import('../native/share'); await s.shareText(text, url); };
 
-  const next = mode?.kind === 'gym' ? () => go('card')
+  const next = mode?.kind === 'gym' ? () => (mode.lesson === 1 ? start({ kind: 'gym', lesson: 2 }) : go('card'))
     : mode?.kind === 'card' && result?.won && mode.i + 1 < roster.length ? () => start({ kind: 'card', i: mode.i + 1 }) : undefined;
   const foe = mode?.kind === 'card' ? roster[mode.i]?.look.frame : mode?.kind === 'online' ? mode.match.remote.look.frame : mode?.kind === 'shadow' ? mode.data.look.frame : 'm';
   const oppLine = mode?.kind === 'card' ? roster[mode.i]?.tagline ?? '' : mode?.kind === 'shadow' ? 'He fights like someone you know.' : '';
@@ -295,7 +295,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
       <div className="shell">
         {!presented && <Presents onDone={() => setPresented(true)} />}
         {presented && screen === 'title' && (
-          <Title firstTime={!save.gymDone} hasShadow={!!save.shadow} onGym={() => start({ kind: 'gym' })} onCard={() => go('card')}
+          <Title firstTime={!save.gymDone} hasShadow={!!save.shadow} onGym={() => start({ kind: 'gym', lesson: save.gymDone ? 2 : 1 })} onCard={() => go('card')}
             onShadow={() => go('shadow')} onOnline={() => go('online')} onSettings={() => go('settings')} />
         )}
         {screen === 'card' && <Card roster={roster} progress={save.card} onPick={(i) => start({ kind: 'card', i })} onBack={home} />}

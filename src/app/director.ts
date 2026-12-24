@@ -46,9 +46,15 @@ export class Director {
 
   constructor(private canvas: HTMLCanvasElement, private surface: HTMLElement) {
     onStageResize(this.resize);
-    const unlock = () => { void this.loadAudio().then((a) => a.unlock()); };
-    addEventListener('pointerdown', unlock, { once: true });
-    addEventListener('keydown', unlock, { once: true });
+    // Phones only let sound start inside a gesture, and only if the code is already here. So the module is
+    // fetched early (see warm) and the first few touches all try, until one of them counts.
+    let tries = 0;
+    const unlock = () => {
+      void this.loadAudio().then((a) => a.unlock());
+      if (this.audio) { void this.audio.unlock(); tries++; }
+      if (tries >= 4) for (const k of ['pointerdown', 'pointerup', 'keydown']) removeEventListener(k, unlock, true);
+    };
+    for (const k of ['pointerdown', 'pointerup', 'keydown']) addEventListener(k, unlock, true);
     // Test builds only: lets a headless browser play many seconds of a fight between two drawn frames.
     if (import.meta.env.VITE_DEBUG) (window as unknown as { nsi: Director }).nsi = this;
   }

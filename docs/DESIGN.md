@@ -5,6 +5,8 @@
 Every boxing game measures power, speed and health. This one measures **surprise**.
 The oldest truism in the sport is the damage formula.
 
+A game by **alchemist4real studio** (exactly this casing; constant `STUDIO` in `src/app/brand.ts`).
+
 ## The one-paragraph pitch
 
 Your opponent is building a model of you. Every punch you throw teaches him what
@@ -43,6 +45,12 @@ they can be lied to. Your body will believe him. Don't.
 - UI: ink and newsprint. Paper `#e9e6df`, ink `#0b0b0c`. No gradients, no glass, no
   rounded cards, no glow buttons, no emoji. Type does the work.
 - Display: League Gothic (wood-type fight poster). Text: Old Standard TT (newspaper).
+
+## Orientation
+
+**Landscape only** (owner's decision). A phone held upright gets the whole stage turned by CSS (`src/app/orient.ts`),
+so layouts are always landscape. Inside `#root` use container units (`cqw`, `cqh`) and `@container stage (...)`,
+never `vw`/`vh`/`@media (orientation|width)`. Pointer coordinates go through `toStage()`. The shareable newspaper image stays portrait (4:5 and 9:16): it lives on feeds.
 
 ## Controls
 

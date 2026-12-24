@@ -2,6 +2,7 @@ import type { FightResult, FightStats, FightView, FrameBus, FrameInfo, GameAudio
 import { Phase, other, type SimEvent, type SimState } from '../sim';
 import { getSave } from './store';
 import { LocalMatch } from './match';
+import { onStageResize } from './orient';
 
 export interface Bout {
   match: Match;
@@ -44,7 +45,7 @@ export class Director {
   readonly bus: FrameBus = { on: (cb) => { this.subs.add(cb); return () => { this.subs.delete(cb); }; } };
 
   constructor(private canvas: HTMLCanvasElement, private surface: HTMLElement) {
-    addEventListener('resize', this.resize);
+    onStageResize(this.resize);
     const unlock = () => { void this.loadAudio().then((a) => a.unlock()); };
     addEventListener('pointerdown', unlock, { once: true });
     addEventListener('keydown', unlock, { once: true });

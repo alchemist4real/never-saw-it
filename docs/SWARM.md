@@ -17,3 +17,4 @@ Read `docs/DESIGN.md`, `src/contracts.ts`, `src/sim/types.ts` first. They are th
 - Copy: plain, dry, ringside voice. Short. No emoji, no exclamation marks, no em dashes.
 - Comments explain why, sparingly. Types strict, no `any` where avoidable.
 - Final report: under 250 words. What exists, exported API, what you verified and how, known problems, requests for the lead. Honest about anything not verified.
+- **LANDSCAPE ONLY.** See "Orientation" in DESIGN.md. Check 844x390, 667x375, 1180x820 and 1440x900. Ignore any portrait layout asks in your brief.

@@ -150,6 +150,8 @@ async function trial(fights: number): Promise<unknown> {
   return { frames: n, msPerFrameBoth: +(ms / n).toFixed(3), lowest: +low.toFixed(3), contacts, meanGloveToChin: +(miss / contacts).toFixed(3), missMax: +missMax.toFixed(3), jumps: worst.length, worst: worst.slice(0, 24).map((q) => q.d + ' ' + q.what) };
 }
 declare global { interface Window { lab: unknown } }
+// The real card, by index: r0, r1, ...
+(await import('../src/brain/roster')).ROSTER.forEach((o: { look: Look }, i: number) => { LOOKS['r' + i] = o.look; });
 window.lab = { sheet, trial, LOOKS, rigs, scene, r, step, IN };
 
 if (!location.search.includes('headless')) {

@@ -140,7 +140,7 @@
 .hud-hints.all .hud-guard { opacity: 0; }
 .hud .hud-hints.coached:not(.all), .hud:not([data-vis="live"]) .hud-hints:not(.all), .hud[data-vis="over"] .hud-hints { opacity: 0; }
 .hud-compass b { display: none; }
-:is([data-device="keyboard"], [data-device="gamepad"]) .hud-compass { width: 230px; }
+:is([data-device="keyboard"], [data-device="gamepad"]) .hud-compass { width: 310px; }
 :is([data-device="keyboard"], [data-device="gamepad"]) b {
   display: inline-block; font-weight: 400; font-size: 21px; line-height: 1; padding: 4px 6px 1px; min-width: 26px; text-align: center; background: var(--paper); color: var(--ink); text-shadow: none;
 }
@@ -168,7 +168,8 @@
   .ct-test { top: 20cqh; }
   .ct-test ol { margin-top: 24px; gap: 2cqw; font-size: min(6.8cqw, 15cqh); }
   .ct-test li { border-width: 8px; }
-  .hud-compass, :is([data-device="keyboard"], [data-device="gamepad"]) .hud-compass { width: 290px; height: 176px; bottom: var(--b); }
+  .hud-compass { width: 290px; height: 176px; bottom: var(--b); }
+  :is([data-device="keyboard"], [data-device="gamepad"]) .hud-compass { width: 384px; height: 176px; bottom: var(--b); }
   .hud-compass span { font-size: 32px; }
   .hud-mind { box-shadow: 0 0 0 14px var(--ink); }
 }

@@ -112,6 +112,12 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     return () => removeEventListener('nsi:sfx', sfx);
   }, [director]);
 
+  // In the ring, a swipe that starts at the screen edge is a punch, not Android's back gesture.
+  const swinging = screen === 'fight' && !paused;
+  useEffect(() => {
+    if (window.NeverSawItNative) void import('../native/share').then((n) => n.setFighting(swinging));
+  }, [swinging]);
+
   /* ---------- the look editor: your boxer, alone under the lamp ---------- */
   useEffect(() => {
     if (screen !== 'fighter') return;

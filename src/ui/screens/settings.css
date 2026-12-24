@@ -17,7 +17,6 @@
 .words { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .st .words { flex-wrap: nowrap; }
 .words .act { font-size: clamp(27px, 4.4cqh, 44px); margin: 0; padding: 0 .28em; align-items: center; }
-.words .act.on:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .st-name { display: block; }
 .st-name span { display: block; font: italic 400 clamp(16px, 2.1cqh, 21px)/1.2 var(--text); }
 .st-name input { font: 700 clamp(22px, 3.4cqh, 34px)/1.2 var(--text); height: 44px; width: 100%; max-width: 13em; border-bottom: 1px solid; user-select: text; -webkit-user-select: text; }

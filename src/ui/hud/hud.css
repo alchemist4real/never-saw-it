@@ -12,6 +12,8 @@
 .hud p { font: italic 400 16px/1.1 var(--text); }
 .hud p:empty { display: none; }
 .hud :is(.hud-top, .hud-mind, .hud-call, .hud-hints) { transition: opacity .25s; }
+/* Nothing is drawn until the first frame has filled it in. */
+.hud:not([data-vis]) { opacity: 0; }
 .hud[data-vis="gone"] { opacity: 0; transition: opacity .3s; }
 .hud[data-vis="dark"] :is(.hud-top, .hud-mind, .hud-call), .hud:is([data-vis="counting"], [data-vis="over"]) :is(.hud-mind, .hud-call) { opacity: 0; }
 

@@ -83,6 +83,12 @@
   .act:hover::before { transform: none; }
   .act:hover { color: var(--ink); }
 }
+/* In a row of choices ink means chosen, so the hand draws a box and leaves the ink alone. */
+.choice .act:not(.on):is(:hover, :focus-visible)::before { transform: scaleX(0); }
+.choice .act:not(.on):is(:hover, :focus-visible) { color: var(--paper); }
+.choice .act:hover { box-shadow: inset 0 -3px 0 currentColor; }
+.choice .act:focus-visible { outline: 3px solid var(--paper); outline-offset: -3px; box-shadow: none; }
+.choice .act.on:focus-visible { outline-offset: 3px; }
 /* On newsprint the same control is ink. */
 .onpaper { color: var(--ink); }
 .onpaper .act { color: var(--ink); }

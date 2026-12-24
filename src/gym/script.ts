@@ -195,6 +195,8 @@ class Gym implements GymScript {
     // Ducking early is a good habit. Let it be early enough.
     if (id === 'duck' && me.act === Act.EVADE && him.act === Act.WINDUP && me.t > 14) me.t = 14;
     if (id === 'told' && this.at > 2) { this.duck(); }
+    // Getting up is its own moment. Nobody talks over it.
+    if (id === 'rise' && this.at > 1.5) this.finish();
     if (id === 'good' && this.at > 1.1) { if (this.part === 0) this.watch(); else this.fall(); }
     if ((id === 'watch' || id === 'fall' || id === 'duck') && this.wantIn <= 0 && this.want === 0 && him.act === Act.IDLE && me.act !== Act.STUN && f.cur.phase === Phase.FIGHT) {
       this.throwIn(id === 'watch' ? IN.JAB : id === 'duck' ? IN.HOOK : [IN.JAB, IN.JAB, IN.HOOK][this.sold % 3], id === 'watch' ? 0.9 : id === 'duck' ? 1.4 : 0.35);
@@ -205,7 +207,7 @@ class Gym implements GymScript {
       if (e.k === 'feint' && e.side === 0 && id === 'feint') {
         if (e.bit) this.go(say('bit', 'He bit.', 'Now the real one.', PUNCHES & ~IN.CROSS, { bit: IN.HOOK }));
         else this.feint('He has to believe it. The cross.');
-      } else if (e.k === 'up' && e.side === 0) this.finish();
+      } else if (e.k === 'up' && e.side === 0) this.go(say('rise', '', ''));
       else if (e.k === 'down') { this.go(say('down', '', '')); if (e.side === 1) this.pace(1); }
       else if (e.k === 'hit' || e.k === 'miss') {
         const clean = e.k === 'hit' && e.result !== 'block';
@@ -226,8 +228,8 @@ class Gym implements GymScript {
             else this.duck(clean ? 'Under it. Do not trust your head.' : 'Blocked. Now go under it.');
           } else if (id === 'fall') {
             this.sold++;
-            // The hook is the one that does it.
-            if (this.sold % 3 === 2) me.body.chin = GLASS;
+            // Two jabs and your head is sure of the third. The hook is the one that does it.
+            if (this.sold % 3 === 2) { this.think(me, [4, 0, 0, 0, 0]); me.body.chin = GLASS; }
           }
         }
       }

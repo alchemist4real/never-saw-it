@@ -1,5 +1,6 @@
 /** Listening room, and the offline renderer behind tools/render-audio.mjs. Dev only. */
 import type { FrameInfo } from '../src/contracts';
+import { createAudio } from '../src/audio';
 import { Bank } from '../src/audio/bank';
 import { Engine, REPLAY, type Scene } from '../src/audio/engine';
 import type { Bus } from '../src/audio/mixer';
@@ -77,6 +78,8 @@ const SCENARIOS: Record<string, () => Scenario> = {
   sting: () => { let i = 0; return { len: 3.5, start: () => {}, frame: (t, e) => { if (t > 0.2 && !i++) e.ui('stamp'); return null; } }; },
   punches: () => sheet(([JAB, CROSS, HOOK, UPPER, BODY] as Punch[]).flatMap((p, k) => [[0.3 + k * 2.4, [hitEv(0, p, 'clean', 6, 2, k * 4)]], [1.1 + k * 2.4, [hitEv(0, p, 'clean', 22, 3.4, k * 4 + 1)]], [1.9 + k * 2.4, [hitEv(0, p, 'block', 5, 2, k * 4 + 2)]]] as [number, SimEvent[]][]), 12.8),
   big: () => sheet([[0.5, [hitEv(0, HOOK, 'clean', 38, 5.2, 1)]], [4, [hitEv(1, HOOK, 'clean', 38, 5.2, 2)]], [9, [hitEv(0, CROSS, 'crush', 20, 3, 3)]], [10.5, [hitEv(0, HOOK, 'guardbreak', 5, 2, 4)]], [12, [hitEv(1, BODY, 'clean', 18, 4, 5)]]], 14),
+  /** Every cut between scenes, to look for clicks. */
+  tour: () => { const b = bout(11, [{}, {}]); lastLog = []; const plan = ['menu', 'fight', 'corner', 'fight', 'replay', 'paper', 'menu', 'silence'] as Scene[]; let i = 0; return { len: 25, start: () => {}, frame: (t, e) => { if (i < plan.length && t >= i * 3) e.scene(plan[i++]); return t > 3 && t < 15 ? b.tick(t) : null; } }; },
   ui: () => { const list = ['tick', 'select', 'back', 'type', 'type', 'type', 'press', 'stamp'] as const; let i = 0; return { len: 5, start: () => {}, frame: (t, e) => { if (i < list.length && t > 0.2 + i * 0.55) e.ui(list[i++]); return null; } }; },
 };
 
@@ -85,7 +88,7 @@ async function render(name: string, sr = 48000, solo?: Bus) {
   const ctx = new OfflineAudioContext(2, Math.ceil(sc.len * sr), sr);
   const bank = new Bank(ctx, false); bank.now();
   const e = new Engine(ctx, bank, 7);
-  if (sc.music !== undefined) e.setVolume(1, sc.music); else e.setVolume(0.9, 0.8);
+  if (sc.music !== undefined) e.setVolume(1, sc.music); else e.setVolume(1, 1);
   if (solo) for (const b of Object.keys(e.mx.bus) as Bus[]) if (b !== solo) e.mx.bus[b].gain.value = 0;
   sc.start(e);
   const locks: number[] = [];
@@ -137,6 +140,7 @@ async function cost() {
   return { fight: await run(() => {}), noVerb: await run((e) => { e.mx.verb.disconnect(); e.mx.verb.buffer = null; }), silence: await run(() => {}, 'silence') };
 }
 const lab = {
+  createAudio, bout: () => bout(11, [{}, {}], { intro: true }),
   cost,
   calibrate,
   names: Object.keys(SCENARIOS), replay: REPLAY,

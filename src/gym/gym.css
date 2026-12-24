@@ -22,6 +22,11 @@
 .both .gym-say { left: 28cqw; right: 28cqw; width: auto; bottom: calc(var(--b) + 13cqh); text-align: center; }
 .both .gym-say .wood { font-size: min(8cqw, 17cqh); }
 
+/* On the right it shares the side with what he expects, so it is cut to fit underneath. */
+.say-r .gym-say { bottom: calc(var(--b) - 2px); width: 42cqw; }
+.say-r .gym-say .wood { font-size: min(8cqw, 13.5cqh); }
+.say-r .gym-say p { margin-top: 3px; }
+
 .gym-hand { position: absolute; bottom: calc(var(--b) - 6px); width: 160px; text-align: center; }
 .gym-r { right: calc(15cqw - 80px); }
 .gym-l { left: calc(15cqw - 80px); }

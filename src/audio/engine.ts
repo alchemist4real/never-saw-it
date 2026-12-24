@@ -193,6 +193,7 @@ export class Engine {
     // His certainty, only when a person is there to use it.
     const opener = me.sinceThrow > OPENER_AFTER;
     believe(he.mind, opener ? OPEN : me.last2, opener ? OPEN : me.last, this.p);
+    this.belief.over = 1 + 0.9 * this.crowd.heat;
     const dull = he.gas < 18 ? 0.12 : 0, sp = he.mind.spec;
     this.belief.update(now, this.p, sp.readAt + dull, sp.halfAt + dull, on && f.mySide !== null && me.act !== Act.STUN && he.act !== Act.CINEMATIC && he.act !== Act.DOWN);
     b.pump(now);
@@ -291,7 +292,7 @@ export class Engine {
       case 'down': this.down(e.side, e.side === my, now); break;
       case 'count': this.count(e.n, e.side === my, now); break;
       case 'recall':
-        if (e.ok) { mx.play('vibeB', 'head', 0.3 + 0.03 * e.pos, NOTE[e.punch] / 440, 0, 0, 0, 3); mx.play('glove1', 'head', 0.3, 1.1, 0, 0, 0, 2); }
+        if (e.ok) { mx.play('vibeB', 'head', 0.3 + 0.03 * e.pos, NOTE[e.punch] / 440, 0, 0, 0, 3, 0.55); mx.play('glove1', 'head', 0.3, 1.1, 0, 0, 0, 2); }
         else { mx.play('tom', 'head', 0.5, 0.62, 0, 0, 0, 3); mx.play('half', 'head', 0.3, 0.6, 0, 0, 0, 3); }
         break;
       case 'up':

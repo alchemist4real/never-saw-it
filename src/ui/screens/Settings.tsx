@@ -11,7 +11,7 @@ function Row({ label, note, children }: { label: string; note?: string; children
 /** Options as words. The one you have is inked. */
 export function Words<T extends string | number | boolean>({ label, value, of, onPick }: { label: string; value: T; of: readonly (readonly [T, string])[]; onPick(v: T): void }) {
   return (
-    <div role="group" aria-label={label} className="words">
+    <div role="group" aria-label={label} className="words choice">
       {of.map(([v, t]) => <button key={String(v)} className={`act ${v === value ? 'on' : ''}`} aria-pressed={v === value} onClick={() => onPick(v)}>{t}</button>)}
     </div>
   );

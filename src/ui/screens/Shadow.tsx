@@ -47,7 +47,7 @@ export default function Shadow({ mine, incoming, shareUrl, onFight, onShareMine,
             {incoming ? <button className="act solid" data-primary onClick={onFight}>Fight {named === 'Somebody' ? 'it' : named.split(' ')[0].slice(0, 12)}</button>
               : mine ? <button className="act solid" data-primary onClick={onShareMine} disabled={!shareUrl}>Send it</button> : null}
             {mine && !incoming && <button className="act" onClick={onFight}>Fight yourself</button>}
-            {mine && !incoming && shareUrl && <button className="lnk" onClick={() => setScan((s) => !s)}>{scan ? 'Show the print' : 'Show a code'}</button>}
+            {mine && !incoming && shareUrl && <button className="lnk" onClick={() => setScan((s) => !s)}>{scan ? 'Show print' : 'Show code'}</button>}
             <button className="lnk" data-primary={data ? undefined : true} onClick={onBack}>Menu</button>
           </div>
         </div>

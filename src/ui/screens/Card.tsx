@@ -54,7 +54,7 @@ function Tape({ label, at, low, high }: { label: string; at: number; low: string
 function Tale({ o, i, total, p, onFight, onBack }: { o: Opponent; i: number; total: number; p?: Progress; onFight(): void; onBack(): void }) {
   const b = o.spec.body, k = o.spec.mind.keep, him = o.look.frame === 'f' ? 'her' : 'him';
   const span = (v: number) => 0.5 + (v - 1) * 1.5;
-  const past = p?.won ? `You beat ${him}${p.best ? `, ${p.best.replace(/ (\d+)$/, ' in $1')}` : ''}.` : p?.losses ? `You have lost to ${him} ${p.losses === 1 ? 'once' : p.losses === 2 ? 'twice' : `${p.losses} times`}.` : '';
+  const past = p?.won ? `You beat ${him}${p.best ? `, ${p.best.replace(/ (\d+)$/, ' in $1')}` : ''}.` : p?.losses ? `Lost to ${him} ${p.losses === 1 ? 'once' : p.losses === 2 ? 'twice' : `${p.losses} times`}.` : '';
   return (
     <div className="cd-tale" key={o.spec.id}>
       <div className="cd-who">

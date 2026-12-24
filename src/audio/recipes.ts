@@ -335,8 +335,8 @@ const murmur: Recipe = function* (srFull) {
       const y = throat(sr, ph, { f0: (q, u) => f * (1.12 - u * 0.26 + 0.07 * Math.sin(q * 5 + lilt)), tract: woman ? 1.16 : 1, effort: 0.25, rough: 0.25 }, r);
       place(l, rr, far(y, sr, dist), t * sr, pan, 0.6 - dist * 0.35);
       const d = y.length / sr + 0.15 + r() * 0.7; t += d; left -= d;
+      yield;
     }
-    if (k % 3 === 2) yield;
   }
   // Coughs, chairs.
   for (let i = 0; i < 9; i++) { const x = make(sr, 0.3); burst(x, sr, r, { att: 0.004, dec: 0.03, amp: 0.3, bp: 500 + r() * 900, q: 0.8 }); if (i & 1) burst(x, sr, r, { t: 0.13, att: 0.004, dec: 0.03, amp: 0.2, bp: 700, q: 0.8 }); place(l, rr, x, r() * L, r(), 0.5); }
@@ -378,8 +378,7 @@ const excited: Recipe = function* (srFull) {
   const l = new Float32Array(L), rr = new Float32Array(L);
   for (let k = 0; k < 40; k++) {
     let left = 5.6, t = r() * 7; const pan = r(), dist = 0.15 + r() * 0.85;
-    while (left > 0) { const y = holler(sr, r, { d: 0.35 + r() * 0.8 }); place(l, rr, far(y, sr, dist), t * sr, pan, 0.7 - dist * 0.4); const d = y.length / sr + 0.05 + r() * 0.35; t += d; left -= d; }
-    if (k % 2) yield;
+    while (left > 0) { const y = holler(sr, r, { d: 0.35 + r() * 0.8 }); place(l, rr, far(y, sr, dist), t * sr, pan, 0.7 - dist * 0.4); const d = y.length / sr + 0.05 + r() * 0.35; t += d; left -= d; yield; }
   }
   for (let i = 0; i < 170; i++) place(l, rr, handclap(sr, r), r() * L, r(), 0.05 + r() * 0.12);
   for (let i = 0; i < 4; i++) place(l, rr, whistle(sr, r), r() * L, r(), 0.035);
@@ -397,7 +396,7 @@ function crowdShot(seed: number, len: number, voices: number, make1: (sr: number
       far(y, sr, dist);
       const a = Math.cos((pan * Math.PI) / 2), b = Math.sin((pan * Math.PI) / 2), g = 0.8 - dist * 0.5;
       add(l, y, Math.round(at * sr), a * g); add(rr, y, Math.round(at * sr), b * g);
-      if (k % 2) yield;
+      yield;
     }
     let e = 0; for (let i = 0; i < L; i++) e += l[i] * l[i]; const g = Math.sqrt(e / L) * air;
     for (const ch of [l, rr]) {

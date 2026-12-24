@@ -49,6 +49,18 @@ export class Director {
     const unlock = () => { void this.loadAudio().then((a) => a.unlock()); };
     addEventListener('pointerdown', unlock, { once: true });
     addEventListener('keydown', unlock, { once: true });
+    // Test builds only: lets a headless browser play many seconds of a fight between two drawn frames.
+    if (import.meta.env.VITE_DEBUG) (window as unknown as { nsi: Director }).nsi = this;
+  }
+  /** Run the current bout forward without waiting for the screen. */
+  fastForward(seconds: number, input: () => number = () => 0): void {
+    const real = this.input;
+    if (real) this.input = { ...real, sample: () => input() | real.sample(), press: (m) => real.press(m), setEnabled: (o) => real.setEnabled(o), dispose: () => real.dispose(), lastDevice: real.lastDevice };
+    cancelAnimationFrame(this.raf);
+    for (let t = 0; t < seconds && this.bout && !this.replaying; t += 0.05) { this.last = 0; this.tick(50); cancelAnimationFrame(this.raf); }
+    this.input = real;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.tick);
   }
 
   private resize = () => this.view?.resize();

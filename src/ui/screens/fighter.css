@@ -1,7 +1,6 @@
 .fg { position: absolute; inset: 0 auto 0 0; width: 46cqw; padding: var(--t) 0 var(--b) var(--l); display: flex; flex-direction: column; gap: 18px; }
 .fg > header { display: flex; gap: 10px; }
 .fg > header .act { font-size: clamp(44px, 9cqh, 76px); margin: 0; padding: .02em .22em 0; }
-.fg > header .act.on:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .fg-set { flex: 0 1 auto; min-height: 0; border-top: 5px solid; animation: nsi-cut 60ms steps(1) both; }
 .fg-line { display: grid; grid-template-columns: 7em minmax(0, 1fr); align-items: center; gap: 14px; min-height: clamp(56px, 9cqh, 96px); padding: 6px 0; border-bottom: 1px solid; }
 .fg-line > p { font-size: clamp(17px, 2.6cqh, 26px); }

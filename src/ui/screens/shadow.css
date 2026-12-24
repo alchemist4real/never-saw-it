@@ -21,6 +21,6 @@
   .sh-list li { font-size: 18px; padding: 3px 0; }
   .sh-lead { font-size: 18px !important; }
   .sh-foot { font-size: 15px !important; line-height: 1.2 !important; }
-  .sh-do { flex-wrap: nowrap; gap: 14px; align-items: center; }
-  .sh-do .act { font-size: 28px; white-space: nowrap; } .sh-do .act.solid { font-size: 50px; }
+  .sh-do { flex-wrap: nowrap; gap: 13px; justify-content: space-between; align-items: center; }
+  .sh-do .act { font-size: 28px; white-space: nowrap; } .sh-do .act.solid { font-size: 50px; flex: none; }
 }

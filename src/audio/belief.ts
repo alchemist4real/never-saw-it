@@ -25,6 +25,8 @@ export class Belief {
   private wasRipe = false;
   private lastGlass = -9;
   private stepN = 0;
+  /** Lifted a little as the hall gets louder, so it stays just above it. */
+  over = 1;
   /** 0 = no idea .. 1 = certain. Smoothed. */
   lock = 0;
   /** Tension captured when I threw against the belief; spent on the hit. */
@@ -82,7 +84,7 @@ export class Belief {
     this.tone.frequency.setTargetAtTime(600 + 2300 * L * L, now, 0.1);
     // Attention fades when nothing changes; it never becomes furniture.
     const presence = 0.34 + 0.66 * this.novelty;
-    const vol = now < this.quietUntil ? 0 : 0.085 * smooth(0.06, 1, L) * presence;
+    const vol = now < this.quietUntil ? 0 : 0.085 * (0.22 * L + 0.78 * smooth(0.06, 1, L)) * presence * this.over;
     this.bow.gain.setTargetAtTime(vol, now, vol > 0 ? 0.12 : 0.05);
   }
 
@@ -96,7 +98,7 @@ export class Belief {
     const loose = (1 - L) ** 1.3;
     const t = at + (this.rand() - 0.3) * loose * sixteenth * 1.7;
     const tock = this.stepN & 2;
-    const v = (0.03 + 0.085 * L) * (0.45 + 0.55 * this.novelty) * (locked && this.stepN & 1 ? 0.4 : 1) * (1 - loose * 0.5 * this.rand());
+    const v = (0.03 + 0.085 * L) * (0.45 + 0.55 * this.novelty) * (locked && this.stepN & 1 ? 0.4 : 1) * (1 - loose * 0.5 * this.rand()) * this.over;
     this.mx.play(tock ? 'tick1' : 'tick0', 'belief', v, 1 + (this.rand() - 0.5) * loose * 0.5, tock ? 0.16 : -0.16, t, 0, 0);
   }
 

@@ -33,7 +33,7 @@ export default function Fighter({ look, southpaw, onChange, onBack }: FighterPro
     <Screen name="fighter" label="Your boxer" onBack={onBack}>
       <Ground solid={0.46} end={0.58} />
       <div className="fg">
-        <header role="group" aria-label="What to change">
+        <header className="choice" role="group" aria-label="What to change">
           {TABS.map((t) => <button key={t} className={`act ${t === tab ? 'on' : ''}`} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
         </header>
         <div className="fg-set scroll" key={tab}>

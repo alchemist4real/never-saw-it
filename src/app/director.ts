@@ -42,6 +42,8 @@ export class Director {
   private subs = new Set<(f: FrameInfo) => void>();
   private scene: Parameters<GameAudio['scene']>[0] = 'menu';
   private ready = false;
+  /** Simulating without drawing (fastForward). */
+  private blind = false;
   readonly bus: FrameBus = { on: (cb) => { this.subs.add(cb); return () => { this.subs.delete(cb); }; } };
 
   constructor(private canvas: HTMLCanvasElement, private surface: HTMLElement) {
@@ -63,7 +65,8 @@ export class Director {
     const real = this.input;
     if (real) this.input = { ...real, sample: () => input() | real.sample(), press: (m) => real.press(m), setEnabled: (o) => real.setEnabled(o), dispose: () => real.dispose(), lastDevice: real.lastDevice };
     cancelAnimationFrame(this.raf);
-    for (let t = 0; t < seconds && this.bout && !this.replaying; t += 0.05) { this.last = 0; this.tick(50); cancelAnimationFrame(this.raf); }
+    for (let t = 0; t < seconds && this.bout && !this.replaying; t += 0.05) { this.blind = seconds - t > 2.5; this.last = 0; this.tick(50); cancelAnimationFrame(this.raf); }
+    this.blind = false;
     this.input = real;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.tick);
@@ -154,7 +157,7 @@ export class Director {
       if (e.k === 'bell' && e.start) this.setScene('fight');
     }
     b.onFrame?.(f);
-    view.frame(f);
+    if (!this.blind) view.frame(f);
     if (m.mySide !== null || this.scene !== 'menu') this.audio?.frame(f);
     this.subs.forEach((cb) => cb(f));
 

@@ -1,4 +1,5 @@
 /** Everything the stage is made of is painted here at load time. No image files. */
+import { STUDIO } from '../app/brand';
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType } from 'three';
 
 /** Small seeded generator: the same ring every night. */
@@ -131,7 +132,7 @@ export function skirtTexture(): CanvasTexture {
   }
   c.fillStyle = g(0.8, 0.8); c.font = '400 104px "League Gothic", "Oswald", Impact, "Arial Narrow", sans-serif';
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('NEVER  SAW  IT  A.C.', W / 2, H * 0.54);
+  c.fillText(STUDIO, W / 2, H * 0.54);
   c.globalCompositeOperation = 'multiply';
   for (let x = 0; x < W;) { const w = 8 + r() * 26; c.fillStyle = g(0.45 + r() * 0.55); c.fillRect(x, 0, w * 0.4, H); x += w; }
   c.globalCompositeOperation = 'source-over';

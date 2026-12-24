@@ -66,6 +66,7 @@ export class Solver {
   readonly glove = [new Vector3(), new Vector3()]; readonly elbow = [new Vector3(), new Vector3()]; readonly knee = [new Vector3(), new Vector3()];
   /** How far (m) the hand fell short of its target last solve. */
   readonly short = [0, 0];
+  private readonly pole = [new Vector3(), new Vector3()];
   private r: Record<string, Vector3> = {};
   private sgn: 1 | -1;
   // rest data
@@ -110,10 +111,12 @@ export class Solver {
     euler(rot[B.head], p[P.hyaw], p[P.hpitch], p[P.hroll]);
     rot[B.neck].copy(chestQ).slerp(rot[B.head], 0.5);
     this.chain(B.neck, B.chest, r.neck, r.chest); this.chain(B.head, B.neck, r.head, r.neck);
+    // Fighters carry the head down between the shoulders; the sculpt stands at attention.
+    t1.set(0, -1, 0.12).applyQuaternion(rot[B.neck]); pos[B.neck].addScaledVector(t1, 0.010); pos[B.head].addScaledVector(t1, 0.040);
     // A rolling chin: small free offsets so a blow can shift the skull on the neck.
     pos[B.head].x += p[P.headX]; pos[B.head].y += p[P.headY]; pos[B.head].z += p[P.headZ];
     const hq = rot[B.head];
-    rot[B.jaw].copy(hq).multiply(q2.setFromAxisAngle(X, p[P.jaw])); this.chain(B.jaw, B.head, r.jaw, r.head);
+    rot[B.jaw].copy(hq).multiply(q2.setFromAxisAngle(X, p[P.jaw] - 0.046)); this.chain(B.jaw, B.head, r.jaw, r.head);
     rot[B.lidL].copy(hq).multiply(q2.setFromAxisAngle(X, p[P.lid] * 0.60)); rot[B.lidR].copy(rot[B.lidL]);
     this.chain(B.lidL, B.head, this.rest[B.lidL], r.head); pos[B.lidR].copy(pos[B.lidL]);
     this.at(this.eye, B.head, 0, 1.688, 0.075); this.at(this.chin, B.head, 0, 1.592, 0.088); this.headQ.copy(hq);
@@ -150,11 +153,17 @@ export class Solver {
     const d = t4.copy(T).sub(sh); let len = d.length();
     this.short[s] = Math.max(0, len - (L1 + L2) * 0.985);
     d.multiplyScalar(1 / (len || 1)); len = Math.min(len, (L1 + L2) * 0.985); len = Math.max(len, 0.13);
-    // elbow pole: straight down, swung outward by `el`
+    // elbow pole: straight down, swung outward and back by `el` (purely outward would line up with the arm halfway through a hook)
     const el = p[o + H.el];
-    n1.set(m * Math.sin(el), -Math.cos(el), 0).applyQuaternion(qi.identity().slerp(chestQ, 0.5));
+    n1.set(m * Math.sin(el), -Math.cos(el), -0.75 * Math.sin(el)).normalize().applyQuaternion(qi.identity().slerp(chestQ, 0.5));
     n1.addScaledVector(d, -n1.dot(d)); if (n1.lengthSq() < 1e-5) n1.set(m, 0, 0).addScaledVector(d, -m * d.x); n1.normalize();
+    // An elbow cannot teleport: if the plane of the arm swings too far in one solve, take it in steps.
+    const was = this.pole[s];
+    if (was.lengthSq() > 0) { const c = was.dot(n1); if (c < 0.93) { n1.multiplyScalar(0.22 + 0.2 * Math.max(0, c)).add(was); n1.addScaledVector(d, -n1.dot(d)); if (n1.lengthSq() < 1e-4) n1.set(m, 0, 0).addScaledVector(d, -m * d.x); n1.normalize(); } }
     const ca = Math.max(-1, Math.min(1, (L1 * L1 + len * len - L2 * L2) / (2 * L1 * len))), sa = Math.sqrt(1 - ca * ca);
+    const floor = 0.062 - (sh.y + (d.y * ca + n1.y * sa) * L1);
+    if (floor > 0 && sa > 0.05) { n1.y += (floor / (L1 * sa)) * 1.6; n1.addScaledVector(d, -n1.dot(d)).normalize(); }
+    was.copy(n1);
     const ud = t1.copy(d).multiplyScalar(ca).addScaledVector(n1, sa).normalize();
     const e = pos[b(S.farm)].copy(sh).addScaledVector(ud, L1); this.elbow[s].copy(e);
     const hand = t2.copy(sh).addScaledVector(d, len);

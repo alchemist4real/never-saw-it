@@ -58,11 +58,13 @@ def top(p, flesh):
     X, Y, Z = np.meshgrid(*g.ax, indexing='ij')
     b = tri_pts(flesh.d, flesh.lo, flesh.h, True, np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)).reshape(X.shape)
     c = Grid((-0.014, 1.18, -0.20), (0.22, 1.54, 0.20), 0.003); c.d = b.astype(np.float32); c.redistance(); c.close(0.035).blur(0.004)
-    d = np.minimum(c.d, b) - 0.0045
-    ax = np.abs(X)
     sm = kit.smooth
+    d = np.where(Y > 1.41, b, np.minimum(c.d, b)) * 1.0
+    t = sm(1.36, 1.41, Y); d = np.minimum(c.d, b) * (1 - t) + b * t - 0.0042
+    ax = np.abs(X)
     front = 1.375 + 0.0 * ax
-    strap = np.abs(ax - (0.092 - 0.030 * sm(0.02, -0.06, Z))) - 0.024
+    strap = np.abs(ax - (0.098 - 0.012 * sm(0.02, -0.06, Z))) - 0.020
+    strap = np.maximum(strap, 0.076 - ax)
     low = np.maximum(Y - (front - 0.02 * np.cos(ax / 0.08 * 1.5) * (Z > 0)), ax - (0.150 - 0.30 * np.clip(Y - 1.33, 0, 1)))
     region = np.minimum(low, strap)
     region = np.maximum(region, 1.232 - Y)

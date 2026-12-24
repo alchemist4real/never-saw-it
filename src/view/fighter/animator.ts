@@ -131,7 +131,7 @@ export class Animator {
     }
     if (f.act === Act.FEINT) {
       // The start of the punch, then the shoulder twitches and takes it back.
-      const u = clamp(t / f.dur), lie = 0.52 * (1 - sm(0.15, 1, u));
+      const u = clamp(t / f.dur), lie = (n > 1 ? 0.44 : 0.52) * (1 - sm(0.15, 1, u));
       throwPose(p, n, lie, this.mark); p[h + H.fwd] += 0.26 * Math.sin(Math.PI * Math.min(1, u * 1.15)); p[h + H.up] += 0.10 * (1 - u); p[P.hpitch] -= 0.05 * (1 - u);
       return;
     }
@@ -215,7 +215,7 @@ export class Animator {
     this.blinkT -= dt; if (this.blinkT < 0) { this.blinkT = 1.4 + 3.2 * Math.abs(Math.sin(t * 12.9898)); this.blink = 1; }
     this.blink = Math.max(0, this.blink - dt * 7.5);
     p[P.jaw] += 0.035 + 0.10 * tired + 0.05 * Math.max(0, br) * tired; p[P.wince] += this.effort * 0.35; this.effort *= Math.exp(-dt * 8);
-    p[P.lid] = Math.max(p[P.lid] + 0.10 + 0.10 * tired, Math.sin(this.blink * Math.PI) * 1.05);
+    p[P.lid] = Math.max(p[P.lid] + 0.26 + 0.10 * tired, Math.sin(this.blink * Math.PI) * 1.05);
     p[P.gx] = 0.05 * Math.sin(t * 0.7) - 0.25 * p[P.hyaw] * guardy; p[P.gy] = -0.18 * Math.min(0.6, Math.max(-0.4, p[P.hpitch])) * -1.4;
     const dmg = clamp((100 - f.chinCap) / 62 + f.kds * 0.16); this.damage += (dmg - this.damage) * Math.min(1, dt * 1.2);
     const wet = clamp(0.36 + 0.16 * (s.round - 1) + 0.24 * (1 - s.clock / (s.roundTicks || 1)) + 0.25 * tired); this.wet += (wet - this.wet) * Math.min(1, dt * 0.6);

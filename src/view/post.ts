@@ -87,18 +87,28 @@ export class Post {
         k = mix(k, clamp((k - .5) * 1.45 + .5, 0., 1.), uKick * .8);
         // Grain: clumps, strongest in the mid greys.
         vec2 px = vUv * uRes / uDpr;
-        vec4 n = texture2D(tN, px / 256. * .83 + uG.xy), n2 = texture2D(tN, px / 256. * .37 + uG.zw);
+        vec4 n = texture2D(tN, px / 256. * .83 + uG.xy);
+        #ifdef LITE
+        vec4 n2 = n.brga;
+        #else
+        vec4 n2 = texture2D(tN, px / 256. * .37 + uG.zw);
+        #endif
         float gr = (n.r - .5) * .62 + (n2.g - .5) * .38 + (n.a - .5) * .2;
         k += gr * uGrain * (.045 + .22 * k * (1.05 - k)) * (1. + uAge * .7 + uTunnel * .5);
         if (uAge > .01) { float sx = fract(uG.x * 7.31); float ln = smoothstep(.0014, 0., abs(vUv.x - sx)) * step(.55, fract(uG.y * 5.7)) * step(.35, n2.b); k += ln * .35 * uAge; float dust = smoothstep(.79, .83, texture2D(tN, vUv * vec2(asp, 1.) * .6 + uG.zy).a); k = mix(k, .95, dust * uAge * .5); }
 
         // Ink plates: a hair out of register, screened like a two-colour front page.
+        #ifdef LITE
+        vec3 pr = p;
+        #else
         vec2 reg = vec2(1.1, -.8) * uDpr / uRes; vec3 pr = plates(uv + reg);
-        float cr = clamp(pr.y * 1.02, 0., 1.4), cb = clamp(pr.z * 1.02, 0., 1.4);
-        vec2 hx = gl_FragCoord.xy; vec2 bn = vec2(texture2D(tN, vUv * vec2(asp, 1.) * .55 + .31).b, texture2D(tN, vUv * vec2(asp, 1.) * .55 + .77).b);
+        #endif
+        // Thin ink still has to read from the corner of an eye.
+        float cr = pow(clamp(pr.y * 1.05, 0., 1.4), .5), cb = pow(clamp(pr.z * 1.05, 0., 1.4), .5);
+        vec2 hx = gl_FragCoord.xy; 
         vec2 hot = vec2(0.), keep = vec2(1.);
-        if (uTear.x > 0.) { float e = bn.x * 1.5 - .25 + (n.a - .5) * .12; keep.x = smoothstep(uTear.x - .02, uTear.x + .02, e); hot.x = smoothstep(.075, .0, abs(e - uTear.x)); }
-        if (uTear.y > 0.) { float e = bn.y * 1.5 - .25 + (n.a - .5) * .12; keep.y = smoothstep(uTear.y - .02, uTear.y + .02, e); hot.y = smoothstep(.075, .0, abs(e - uTear.y)); }
+        if (uTear.x > 0.) { float e = textureLod(tN, vUv * vec2(asp, 1.) * .55 + .31, 0.).b * 1.5 - .25 + (n.a - .5) * .12; keep.x = smoothstep(uTear.x - .02, uTear.x + .02, e); hot.x = smoothstep(.075, .0, abs(e - uTear.x)); }
+        if (uTear.y > 0.) { float e = textureLod(tN, vUv * vec2(asp, 1.) * .55 + .77, 0.).b * 1.5 - .25 + (n.a - .5) * .12; keep.y = smoothstep(uTear.y - .02, uTear.y + .02, e); hot.y = smoothstep(.075, .0, abs(e - uTear.y)); }
         float ir = mix(min(1., cr), mix(dots(hx, .26, cr), lines(hx, .7, cr), uLine.x), mix(.55, .9, uLine.x)) * keep.x, ib = mix(min(1., cb), mix(dots(hx, 1.31, cb), lines(hx, .7, cb), uLine.y), mix(.55, .9, uLine.y)) * keep.y;
         float dim = mix(1., .55 + .45 * tun, min(1., uTunnel * 1.4)) * mix(1., .8, smoothstep(.7, 1.4, r));
         ir *= uInk * dim * (.93 + n.r * .14); ib *= uInk * dim * (.93 + n.g * .14);
@@ -117,7 +127,8 @@ export class Post {
   }
 
   /** Internal resolution in device pixels. */
-  resize(w: number, h: number, samples: number): void {
+  resize(w: number, h: number, samples: number, lite: boolean): void {
+    if (lite !== !!this.comp.defines?.LITE) { this.comp.defines = lite ? { LITE: 1 } : {}; this.comp.needsUpdate = true; }
     w = Math.max(2, Math.floor(w)); h = Math.max(2, Math.floor(h));
     if (w === this.w && h === this.h && samples === this.samples) return;
     if (samples !== this.samples) { this.rt.dispose(); this.rt = this.target(w, h, samples, true); this.samples = samples; }

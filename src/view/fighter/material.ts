@@ -64,6 +64,7 @@ uniform sampler2D tB;      // gloss, beard|paint, scalp|trim, bruise
 uniform sampler2D tNoise;  // tiling: normal.xy, value, fine value
 uniform float uSkin, uGlove, uTrunks, uTrim, uBoot, uHair, uBeard, uScalp, uCut, uDamage, uWet, uPattern, uTattoo;
 uniform vec2 uGaze;
+uniform float uOwn;
 
 struct Surf { float albedo; float gloss; float tight; float broad; float wrap; float sheen; float ao; };
 
@@ -107,6 +108,13 @@ void main() {
   vec4 A = texture2D(tA, vUv2);
   vec4 B = texture2D(tB, vUv2);
   int id = int(vMat + 0.5);
+  float dusk = 1.0;
+  if (uOwn > 0.5 && id == 0) {
+    // My own arms: the shoulder falls out of focus instead of ending in a cut edge.
+    float along = dot(vec3(abs(vRest.x), vRest.yz) - vec3(0.182, 1.447, -0.018), vec3(0.7015, -0.7115, 0.0401));
+    dusk = smoothstep(0.13, 0.42, along);
+    if (along < 0.12 + 0.07 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
+  }
   Surf m;
   m.ao = A.z; m.sheen = 0.25; m.wrap = 0.12; m.tight = 90.0; m.broad = 0.12; m.gloss = 0.3; m.albedo = 0.5;
   float tone = A.w * 2.0;
@@ -123,9 +131,9 @@ void main() {
     float stub = texture2D(tNoise, vUv2 * 61.0).w;
     float hairy = 0.0;
     if (uBeard > 0.5) hairy = max(hairy, B.y * (uBeard > 1.5 ? 0.94 : 0.42 + 0.35 * stub));
-    hairy = max(hairy, B.z * uScalp * (0.72 + 0.4 * stub));
-    float ha = uHair * (0.55 + 0.7 * stub);
-    alb = mix(alb, ha * 0.8, saturate(hairy));
+    hairy = max(hairy, B.z * uScalp * (0.86 + 0.2 * stub));
+    float ha = uHair * (0.7 + 0.5 * stub);
+    alb = mix(alb, ha, saturate(hairy));
     if (uTattoo > 0.5) {
       float ink = 0.0;
       if (uTattoo < 1.5) { ink = R.z > 0.02 ? smoothstep(0.10, -0.06, anchor(vec2(R.x - 0.094, R.y - 1.345) * 72.0)) : 0.0; }
@@ -188,14 +196,14 @@ void main() {
     float s2 = texture2D(tNoise, R.xy * 11.0 + R.z * 7.0).z;
     m.albedo = uHair * (0.45 + 0.65 * s1 + 0.25 * s2);
     N = normalize(N + (vec3(s1, s2, s1 * s2) - 0.45) * 0.35);
-    m.ao = smoothstep(-0.2, 0.7, s1 * 0.5 + s2 * 0.5); m.gloss = 0.35; m.tight = 26.0; m.broad = 0.35; m.sheen = 0.45;
+    m.ao = smoothstep(-0.2, 0.7, s1 * 0.5 + s2 * 0.5); m.gloss = 0.10; m.tight = 18.0; m.broad = 0.10; m.sheen = 0.02 + 0.12 * uHair;
     bend = vec2(0.0);
   } else if (id == 5) {
     vec3 c = vec3((ax - 0.032) * sign(R.x), R.y - 1.685, R.z - 0.070) / 0.0119;
     vec2 g = c.xy - uGaze;
     float d = length(g);
     float iris = smoothstep(0.50, 0.46, d);
-    m.albedo = mix(0.62 - 0.25 * smoothstep(0.5, 1.0, abs(c.x)), 0.10 + 0.10 * smoothstep(0.22, 0.44, d) * (0.6 + 0.8 * pore.z), iris);
+    m.albedo = mix(0.60 - 0.30 * smoothstep(0.45, 1.0, abs(c.x)), 0.045 + 0.06 * smoothstep(0.24, 0.42, d), iris);
     m.albedo *= 1.0 - 0.75 * smoothstep(0.42, 0.47, d) * smoothstep(0.53, 0.48, d);
     m.albedo *= 1.0 - 0.97 * smoothstep(0.215, 0.185, d);
     m.gloss = 5.0; m.tight = 420.0; m.broad = 0.1; m.sheen = 0.0; m.ao = A.z * smoothstep(0.62, 0.15, c.y);
@@ -211,7 +219,7 @@ void main() {
   Surf material = m;
   ReflectedLight reflectedLight = ReflectedLight(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
   #include <lights_fragment_begin>
-  vec3 c3 = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular;
+  vec3 c3 = dusk * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular);
   gl_FragColor = vec4(c3, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -264,7 +272,7 @@ export function createMaterial(sc: Sculpt, look: Look): THREE.ShaderMaterial {
     uSkin: look.skin, uGlove: look.gloveTone, uTrunks: look.trunks.tone, uTrim: look.trunks.trim, uBoot: look.bootTone, uHair: look.hairTone,
     uBeard: look.beard, uScalp: look.hair === 'bald' ? 0 : look.hair === 'mohawk' ? 0.75 : 1, uCut: look.cut, uDamage: 0, uWet: 0.6,
     uPattern: PATTERN[look.trunks.pattern], uTattoo: look.tattoo === 'chest' ? 1 : look.tattoo === 'sleeve' ? 2 : 0,
-    uGaze: new THREE.Vector2(), uWince: 0, uSwell: 0, uSway: new THREE.Vector3(),
+    uGaze: new THREE.Vector2(), uOwn: 0, uWince: 0, uSwell: 0, uSway: new THREE.Vector3(),
   });
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: fragment, lights: true, fog: true, dithering: true });
   m.name = 'boxer';

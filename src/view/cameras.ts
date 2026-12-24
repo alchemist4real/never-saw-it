@@ -8,6 +8,8 @@ import type { Floor } from './floor';
 export type Shot = 'eyes' | 'canvas' | 'side' | 'three' | 'low' | 'high' | 'wide' | 'menu' | 'corner' | 'solo';
 const LONG: Shot[] = ['side', 'three', 'low', 'side', 'high'];
 const clamp = MathUtils.clamp;
+/** Where the top of his head sits in my frame, from the top. */
+const CROWN = 0.19;
 const v1 = new Vector3(), v2 = new Vector3(), d = new Vector3(), q1 = new Quaternion(), Z = new Vector3(0, 0, 1);
 
 export class Cameras {
@@ -19,7 +21,7 @@ export class Cameras {
   private readonly pos = new Vector3(); private readonly look = new Vector3();
   private readonly home = new Vector3(0, 1.68, 0.06);
   private readonly eye = new Vector3(); private readonly lookS = new Vector3();
-  private roll = 0; private fov = 50;
+  private roll = 0; private fov = 50; private crown = 1.78;
   /** Neck: pitch, yaw, roll, and their velocities. */
   private readonly n = new Float32Array(6);
   private shake = 0; private t = 0; private order = 0; private wantCut = false;
@@ -84,7 +86,7 @@ export class Cameras {
     else if (this.shot === 'corner') this.corner(me ?? 0, rigs, floor);
     else if (this.shot === 'solo') this.solo(floor);
     else if (this.shot === 'wide') this.wide(s, floor, refAt, dt);
-    else this.ringside(s, dt);
+    else this.ringside(s, floor.theta, dt);
     this.finish(dt);
   }
 
@@ -109,11 +111,16 @@ export class Cameras {
     // His head pulls my eyes, but only so far.
     rigs[me === 0 ? 1 : 0].headWorld(v1);
     const ol = clamp((v1.x - O.x) * rx + (v1.z - O.z) * rz, -0.3, 0.3), oh = clamp(v1.y - 1.62, -0.7, 0.15);
-    v2.set(O.x + rx * (ol * 0.34 + dl * 0.25), 1.4 + oh * 0.3 + dh * 0.3, O.z + rz * (ol * 0.34 + dl * 0.25));
+    // The clock hangs top centre, so the crown of a man standing in his stance stays under it whatever his height, range or lens.
+    this.fov = clamp(this.fit(1.0, 1.1, 1.35), 40, 56);
+    const crown = v1.y + 0.15;
+    if (this.cut) this.crown = clamp(crown, 1.55, 2.0); else if (Math.abs(crown - this.crown) < 0.09) this.crown += (crown - this.crown) * k;
+    const far = Math.max(0.8, (O.x - M.x) * d.x + (O.z - M.z) * d.z - this.home.z + back), ey = this.home.y + 0.075;
+    const pitch = Math.atan2(this.crown - ey, far) - Math.atan((1 - 2 * CROWN) * Math.tan(MathUtils.degToRad(this.fov / 2)));
+    v2.set(O.x + rx * (ol * 0.34 + dl * 0.25), ey + Math.tan(pitch) * far + oh * 0.3 + dh * 0.3, O.z + rz * (ol * 0.34 + dl * 0.25));
     this.lookS.lerp(v2, this.cut ? 1 : 1 - Math.exp(-dt * 11));
     this.pos.copy(this.eye); this.look.copy(this.lookS);
     this.roll = dl * -0.42 + this.n[2];
-    this.fov = clamp(this.fit(1.0, 0.98, 1.35), 38, 52);
   }
 
   /** Flat on my back. Lamps, the referee's arm, the man who did it. */
@@ -136,10 +143,13 @@ export class Cameras {
     void s;
   }
 
-  private ringside(s: SimState, dt: number): void {
+  /** The outside cameras sit high enough that the near rope passes under the frame. */
+  private ringside(s: SimState, theta: number, dt: number): void {
+    // Walk with them, or one ends up hiding the other.
+    this.az += Math.atan2(Math.sin(theta - this.az), Math.cos(theta - this.az)) * (1 - Math.exp(-dt * 0.8));
     const S = this.subject, sh = this.shot;
-    let az = this.az + (Math.PI / 2) * this.flip, h = 1.62, R = 4.75, w = 1.75, ht = 1.62, ly = 1.16;
-    if (sh === 'three') { az = this.az + 0.98 * this.flip; w = 1.5; ht = 1.35; ly = 1.3; h = 1.75; }
+    let az = this.az + (Math.PI / 2) * this.flip, h = 2.1, R = 4.75, w = 1.75, ht = 1.62, ly = 1.16;
+    if (sh === 'three') { az = this.az + 0.98 * this.flip; w = 1.5; ht = 1.35; ly = 1.3; h = 2.15; }
     else if (sh === 'low') { az = this.az + 1.28 * this.flip; h = 0.2; R = 3.35; w = 1.9; ht = 2.1; ly = 1.14; }
     else if (sh === 'high') { az = this.az + 0.72 * this.flip; h = 3.5; R = 5.2; w = 2.1; ht = 2.05; ly = 0.95; }
     const push = Math.min(1, this.shotT / 8) * 0.05;
@@ -190,24 +200,26 @@ export class Cameras {
     this.roll = Math.sin(this.t * 0.11) * 0.02;
   }
 
-  /** The weigh-in: one man, turning, with the left of the frame kept for the clerk. */
+  /** The weigh-in: inside the ropes, turning round one man, in no hurry to leave the front. The left of the frame is kept for the clerk. */
   private solo(floor: Floor): void {
-    const M = floor.spot[0], a = M.yaw + 0.55 + this.t * 0.2, R = 4.1;
-    this.look.set(M.x, 0.95, M.z); this.pos.set(M.x + Math.sin(a) * R, 1.12 + 0.12 * Math.sin(this.t * 0.17), M.z + Math.cos(a) * R);
+    const M = floor.spot[0], w = this.t * 0.22 + 0.5, a = M.yaw + w - 0.72 * Math.sin(w), R = 2.55;
+    this.look.set(M.x, 0.93, M.z); this.pos.set(M.x + Math.sin(a) * R, 1.06 + 0.1 * Math.sin(this.t * 0.17), M.z + Math.cos(a) * R);
     this.subject.set(M.x, 1.2, M.z);
-    this.fov = this.fit(1.5, 2.16, R); this.sx = clamp((this.aspect - 0.9) * 0.55, 0, 0.44); this.roll = 0;
+    this.fov = this.fit(1.3, 2.12, R); this.sx = clamp((this.aspect - 0.9) * 0.5, 0, 0.42); this.roll = 0;
   }
 
   private corner(me: Side, rigs: [FighterRig, FighterRig], floor: Floor): void {
+    // Crouched where the cornerman crouches, a little to one side, the post behind him.
     const M = floor.spot[me], fx = Math.sin(M.yaw), fz = Math.cos(M.yaw);
     rigs[me].headWorld(v1);
-    const a = 0.42 + Math.sin(this.t * 0.12) * 0.12, c = Math.cos(a), sn = Math.sin(a), R = 2.15;
+    const a = -0.46 + Math.sin(this.t * 0.13) * 0.1, c = Math.cos(a), sn = Math.sin(a), R = 1.75;
     const px = fx * c + fz * sn, pz = fz * c - fx * sn;
-    this.look.set(v1.x, v1.y - 0.26, v1.z);
-    this.pos.set(v1.x + px * R, Math.max(0.5, v1.y - 0.34 + Math.sin(this.t * 0.4) * 0.015), v1.z + pz * R);
+    v2.set(M.x + fx * 0.1, clamp(v1.y - 0.22, 0.6, 1.5), M.z + fz * 0.1);
+    if (this.cut) this.lookS.copy(v2); else this.lookS.lerp(v2, 0.02);
+    this.look.copy(this.lookS);
+    this.pos.set(M.x + px * R, 0.98 + Math.sin(this.t * 0.4) * 0.015, M.z + pz * R);
     this.subject.set(M.x, 1, M.z);
-    this.fov = this.fit(1.9, 1.12, R);
-    this.sx = clamp((this.aspect - 0.9) * 0.5, 0, 0.42);
+    this.fov = this.fit(1.7, 1.12, R); this.sx = clamp((this.aspect - 0.9) * 0.45, 0, 0.36);
     this.roll = 0;
   }
 

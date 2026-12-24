@@ -9,6 +9,7 @@ from hair import hairline
 from kit import bump, smooth as sm
 
 rng = np.random.default_rng(7)
+FEM = 0.0   # set by the bake
 
 
 @njit(cache=True)
@@ -75,14 +76,14 @@ def relief(P):
         h += 0.0010 * bump(seg(Q, c) + wob, 0.0030)
     m = (Q - [0, head.EYE_Y, 0]) * 1000
     x, y, z = m.T
-    fh = (z > 40) & (y > 25)
+    fh = (z > 40) & (y > 25) & (FEM < 0.5)
     for i, y0 in enumerate((36, 45, 54)):
         h -= fh * 0.00035 * bump(y - y0 - 2.5 * np.cos(x * 0.09) - 0.8 * noise(P, 90, i), 1.0) * sm(46, 30, x)
-    h -= 0.0005 * (z > 70) * bump(x - 5.5 - 0.10 * (y - 14), 1.1) * bump(y - 16, 8)
+    h -= 0.0005 * (1 - FEM) * (z > 70) * bump(x - 5.5 - 0.10 * (y - 14), 1.1) * bump(y - 16, 8)
     for i in range(3):
         c = seg(m, [(49, -1 - 2 * i, 68), (60, 3 - 7 * i, 52)])
         h -= 0.0003 * bump(c, 1.0)
-    h -= 0.0004 * (np.abs(y + 128) < 40) * (z > -20) * (bump(y + 122 + 4 * np.cos(x * 0.05), 1.5) + bump(y + 141 + 5 * np.cos(x * 0.05), 1.5))
+    h -= 0.00016 * (np.abs(y + 128) < 40) * (z > -20) * (bump(y + 122 + 4 * np.cos(x * 0.05), 1.5) + bump(y + 141 + 5 * np.cos(x * 0.05), 1.5))
     lips = lipmask(x, y, z)
     h -= 0.00022 * lips * (0.5 + 0.5 * np.sin(x * 1.9 + 0.7 * noise(P, 200, 9)))
     return h
@@ -151,13 +152,13 @@ class Tex:
             return np.minimum(F(Q), skin(Q)) if name in ('eyes', 'guard') else F(Q)
         for d in dirs:
             D = N * 1.05 + d; D /= np.linalg.norm(D, axis=1, keepdims=True)
-            vis = np.ones(len(P))
+            vis = np.ones(len(P)); nd = (N * D).sum(1)
             for r in (0.003, 0.008, 0.018, 0.040, 0.085):
                 s = scene(P + N * 0.0008 + D * r)
-                vis = np.minimum(vis, np.clip(0.35 + s / r * 1.15, 0, 1))
+                vis = np.minimum(vis, np.clip(1.06 * s / (r * nd) - 0.04, 0, 1))   # 1 on a flat wall, less in any hollow
             o += vis
         o /= len(dirs)
-        return np.clip((o - 0.05) / 0.80, 0, 1)
+        return np.clip(o, 0, 1) ** 0.8
 
     # -------- painting: tone multiplier, gloss, mask1, mask2, mask3
     def p_plain(self, P, N):
@@ -171,11 +172,11 @@ class Tex:
         on = sm(1.52, 1.56, P[:, 1])
         tone = 1 + 0.05 * noise(P, 35, 1) + 0.035 * noise(P, 160, 2) + 0.03 * noise(P, 600, 3)
         lips = lipmask(x, y, z)
-        tone *= 1 - 0.34 * lips
-        cav = (ax < 27) & (np.abs(y + 64.5) < 11) & (z < np.interp(ax, [0, 14, 26], [89, 86, 74]))
+        tone *= 1 - (0.34 + 0.16 * FEM) * lips
+        cav = (ax < 25) & (np.abs(y + 64.3) < 8.0 - 0.18 * ax) & (z < np.interp(ax, [0, 14, 25], [85, 82, 72]))
         tone = np.where(cav, 0.10, tone)
         # brows: short strokes that follow the ridge
-        by = np.interp(ax, [8, 14, 34, 48, 58], [15.5, 17.0, 23.5, 21.0, 14.5]); bw = np.interp(ax, [8, 14, 34, 48, 58], [2.0, 4.6, 4.0, 2.8, 1.0])
+        by = np.interp(ax, [8, 14, 34, 48, 58], [15.5, 17.0, 23.5, 21.0, 14.5]); bw = np.interp(ax, [8, 14, 34, 48, 58], [2.0, 4.6, 4.0, 2.8, 1.0]) * (1 - 0.42 * FEM); by = by + FEM * np.interp(ax, [8, 34, 46, 58], [1.0, 2.5, 4.0, 1.5])
         stroke = 0.65 + 0.35 * np.sin(ax * 1.7 + (y - by) * 1.5 + 1.2 * noise(P, 500, 8))
         brow = sm(1.35, 0.5, np.abs(y - by) / bw) * sm(7, 12, ax) * sm(60, 54, ax) * stroke * (z > 40)
         tone *= 1 - 0.80 * brow
@@ -183,7 +184,7 @@ class Tex:
         e = m.copy(); e[:, 0] = ax; e -= np.array(head.EYE)
         r = np.linalg.norm(e, axis=1)
         inner = sm(14.0, 12.9, r) * (e[:, 2] > 0)
-        tone *= 1 - np.where(y > -0.5, 0.78, 0.45) * inner
+        tone *= 1 - np.where(y > -0.5, 0.78 + 0.14 * FEM, 0.45) * inner
         tone *= 1 - 0.16 * bump(np.hypot(ax - 33, (y + 13) * 1.5), 12) * (z > 50)
         # nose tip, ears and cheeks run a little darker, blood under the skin
         tone *= 1 - 0.07 * bump(np.hypot(ax, y + 31), 14) * (z > 80) - 0.07 * bump(np.hypot(ax - 46, y + 28), 18) * (z > 40)
@@ -205,7 +206,7 @@ class Tex:
         beard *= (1 - lips) * (1 - 0.85 * bump(np.hypot(ax - 17, y + 84) , 6)) * (1 - 0.7 * bump(ax, 3) * bump(y + 50, 5))
         beard *= on * (~cav)
         H = hairline(x, y, z)
-        crop = sm(-3, 6, H + 2.5 * noise(P, 220, 13)) * on
+        crop = sm(-1.5, 7, H + 1.6 * noise(P, 420, 13)) * on
         ear = np.sqrt(((y + 9) / 31) ** 2 + ((z + 12) / 21) ** 2) < 1.02
         crop = np.where(ear & (ax > 64), 0, crop)
         # where punishment shows: orbit, cheek, brow cut, lip, nose

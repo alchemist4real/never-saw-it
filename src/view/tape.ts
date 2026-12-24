@@ -8,7 +8,7 @@ export interface Frame {
   top0: Punch; p0: number; top1: Punch; p1: number;
 }
 
-function copyInto(d: SimState, s: SimState): void {
+export function copyInto(d: SimState, s: SimState): void {
   const f = d.f; Object.assign(d, s); d.f = f;
   // Shallow on purpose: the replay never reads minds or histories, and those are the big arrays.
   Object.assign(f[0], s.f[0]); Object.assign(f[1], s.f[1]);

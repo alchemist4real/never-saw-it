@@ -97,9 +97,35 @@ export interface Dressed {
 /** Material ids in the vertex stream. */
 export const MAT = { skin: 0, glove: 1, trunks: 2, boot: 3, hair: 4, eyes: 5, guard: 6, top: 7 } as const;
 
+/** One sculpt, many mothers: proportions that differ from face to face, seeded by the Look so they never change for a given man. */
+function kin(look: Look): (q: Float32Array) => void {
+  let h = 2166136261;
+  for (const c of [look.skin, look.hairTone, look.nose, look.brow, look.height, look.mass, look.cut, look.beard, look.trunks.tone].map((x) => x.toFixed(3)).join() + look.hair) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h >>> 0) / 4294967295) * 2 - 1; };
+  r();
+  const jaw = r() * 0.075 + look.mass * 0.02, long = r() * 0.085, mouth = r() * 0.10, nose = r() * 0.13, noseLen = r() * 0.0028, chin = r() * 0.0042, cheek = r() * 0.0026, crown = r() * 0.035, full = r() * 0.0014;
+  const s = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const g = (x: number, w: number) => Math.exp(-(x / w) * (x / w));
+  // Everything stays put at the eye line, where the lids have to meet the eyeballs.
+  return (q) => {
+    for (let i = 0; i < q.length; i += 3) {
+      const y = q[i + 1] - 1.685; if (y < -0.135) continue;
+      const x = q[i], z = q[i + 2], ax = Math.abs(x), sx = Math.sign(x);
+      const neck = s(-0.135, -0.10, y), face = s(0.02, 0.06, z) * neck, low = s(-0.018, -0.06, y) * neck, up = s(0.022, 0.07, y);
+      let dx = x * jaw * low * s(-0.03, 0.03, z), dy = (y + 0.018) * long * s(-0.018, -0.05, y) * s(-0.02, 0.04, z) * neck, dz = 0;
+      const m = g(ax, 0.034) * g(y + 0.064, 0.016) * face; dx += x * mouth * m; dz += full * m;
+      const n = g(ax, 0.022) * g(y + 0.034, 0.013) * s(0.075, 0.088, z); dx += x * nose * n; dy -= Math.max(0, noseLen) * n; dz += noseLen * n;
+      dz += chin * g(ax, 0.026) * g(y + 0.097, 0.018) * face; dx += sx * cheek * g(ax - 0.060, 0.018) * g(y + 0.020, 0.016) * s(0, 0.03, z);
+      dy += (y - 0.022) * crown * up; dx += x * crown * 0.4 * up;
+      q[i] += dx; q[i + 1] += dy; q[i + 2] += dz;
+    }
+  };
+}
+
 /** Bakes the Look's shape into a private geometry: cheap (a few ms), so any Look works at runtime. */
 export function dress(sc: Sculpt, look: Look): Dressed {
   const { head, data, base } = sc;
+  const family = kin(look);
   const u16 = (r: Range) => new Uint16Array(data, base + r[0], r[1]);
   const i8 = (r: Range) => new Int8Array(data, base + r[0], r[1]);
   const u8 = (r: Range) => new Uint8Array(data, base + r[0], r[1]);
@@ -144,6 +170,7 @@ export function dress(sc: Sculpt, look: Look): Dressed {
         n0[i * 3] = x * l; n0[i * 3 + 1] = y * l; n0[i * 3 + 2] = z * l;
       }
     }
+    if (!mirror && d.name !== 'trunks' && d.name !== 'glove' && d.name !== 'boot') family(q);
     const sx = mirror ? -1 : 1;
     const wi = d.m?.wince ? i8(d.m.wince.d) : null, we = d.m?.swell ? i8(d.m.swell.d) : null;
     for (let i = 0; i < c; i++) {

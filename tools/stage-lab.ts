@@ -6,7 +6,7 @@
  */
 import type { Look, Pov, Quality } from '../src/contracts';
 import { LocalMatch } from '../src/app/match';
-import { IN, PLAYER_BODY, PLAYER_MIND, type FighterSpec, type InputMask, type Side, type SimEvent, type SimState } from '../src/sim';
+import { IN, PLAYER_BODY, PLAYER_MIND, Phase, type FighterSpec, type InputMask, type Side, type SimEvent, type SimState } from '../src/sim';
 import { Stage } from '../src/view/stage';
 
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
@@ -14,8 +14,8 @@ let seed = num('seed', 7);
 Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 const looks: [Look, Look] = [
-  { skin: 0.62, mass: 0.1, height: 0.1, cut: 0.7, frame: 'm', hair: 'crop', hairTone: 0.1, beard: 0, brow: 0.5, nose: 0.4, trunks: { tone: 0.85, trim: 0.08, pattern: 'side' }, gloveTone: 0.16, bootTone: 0.08 },
-  { skin: 0.3, mass: 0.35, height: 0.2, cut: 0.8, frame: 'm', hair: 'bald', hairTone: 0.05, beard: 1, brow: 0.8, nose: 0.6, trunks: { tone: 0.07, trim: 0.9, pattern: 'band' }, gloveTone: 0.1, bootTone: 0.7 },
+  { skin: 0.62, mass: 0.1, height: 0.1, cut: 0.7, frame: (q.get('f0') as 'm') ?? 'm', hair: 'crop', hairTone: 0.1, beard: 0, brow: 0.5, nose: 0.4, trunks: { tone: 0.85, trim: 0.08, pattern: 'side' }, gloveTone: 0.16, bootTone: 0.08 },
+  { skin: num('skin1', 0.3), mass: 0.35, height: 0.2, cut: 0.8, frame: (q.get('f1') as 'm') ?? 'm', hair: 'bald', hairTone: 0.05, beard: 1, brow: 0.8, nose: 0.6, trunks: { tone: 0.07, trim: 0.9, pattern: 'band' }, gloveTone: 0.1, bootTone: 0.7 },
 ];
 const KEY: Record<string, InputMask> = { J: IN.JAB, K: IN.CROSS, L: IN.HOOK, I: IN.UPPER, M: IN.BODY, '<': IN.SLIP_L, '>': IN.SLIP_R, v: IN.DUCK, '^': IN.PULL, G: IN.GUARD, f: IN.GUARD };
 function script(src: string) {
@@ -43,6 +43,7 @@ const intro = q.has('intro');
 const match = new LocalMatch({ specs: [spec('a'), spec('b')], noIntro: !intro }, me, [me === 0 ? null : brains[0], me === 1 ? null : brains[1]]);
 if (q.has('chin0')) { match.cur.f[0].chin = match.cur.f[0].chinCap = num('chin0', 100); }
 if (q.has('chin1')) { match.cur.f[1].chin = match.cur.f[1].chinCap = num('chin1', 100); }
+if (q.has('corner')) { match.cur.phase = Phase.CORNER; match.cur.pt = 0; }
 if (q.has('ground')) match.cur.ground = num('ground', 0);
 const log: string[] = [];
 let evs: SimEvent[] = [];

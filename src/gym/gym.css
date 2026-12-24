@@ -14,13 +14,13 @@
 .gym-say .wood span { display: block; width: fit-content; white-space: nowrap; background: var(--ink); padding: .1em .1em .03em; }
 .gym-say p span { background: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px 8px 4px; }
 .say-r .gym-say .wood span { margin-left: auto; }
-.both .gym-say .wood span { margin-inline: auto; }
 .gym-say p { margin-top: 6px; text-wrap: balance; }
 .gym-hand p { width: fit-content; margin-inline: auto; background: var(--ink); padding: 0 8px 3px; }
 .gym-out .lnk { background: var(--ink); padding: 0 8px; min-height: 0; line-height: 26px; position: relative; }
 .gym-out .lnk::after { content: ''; position: absolute; inset: -10px -8px; }
-.both .gym-say { left: 28cqw; right: 28cqw; width: auto; bottom: calc(var(--b) + 13cqh); text-align: center; }
-.both .gym-say .wood { font-size: min(8cqw, 17cqh); }
+/* Both hands are busy, so it goes under your own name. Never over the man: he is the lesson. */
+.both .gym-say { left: var(--l); right: auto; width: 31cqw; bottom: auto; top: 26cqh; text-align: left; }
+.both .gym-say .wood { font-size: min(6.4cqw, 13cqh); }
 
 /* On the right it shares the side with what he expects, so it is cut to fit underneath. */
 .say-r .gym-say { bottom: calc(var(--b) - 2px); width: 42cqw; }
@@ -70,3 +70,4 @@
   .gym-hand { bottom: calc(var(--b) + 5cqh); }
   .gym-say p { margin-top: 18px; }
 }
+@container stage (height < 352px) { .both .gym-say p { display: none; } }

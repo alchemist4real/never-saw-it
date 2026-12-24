@@ -1,5 +1,5 @@
 /** The arm he is sure is coming: the same arm, developed as a negative in the other corner's ink. */
-import { AdditiveBlending, BufferGeometry, Color, FrontSide, ShaderMaterial, SkinnedMesh, Vector3 } from 'three';
+import { AdditiveBlending, BufferGeometry, Color, FrontSide, ShaderMaterial, SkinnedMesh, Sphere, Vector3 } from 'three';
 import type { Punch } from '../../sim';
 import { throwPose, markFor, LEAD_HAND } from './animator';
 import type { Phantom } from './api';
@@ -19,7 +19,7 @@ void main() {
   vN = normalMatrix * (mat3(sk) * normal); vV = -mv.xyz; vR = position;
   // The throwing arm is certain, the other is a memory, the shoulders are breath.
   float s = position.x * uLead;
-  vA = mix(0.10, 1.0, smoothstep(-0.02, 0.05, s)) * smoothstep(0.13, 0.26, abs(position.x));
+  vA = mix(0.10, 1.0, smoothstep(-0.02, 0.05, s)) * smoothstep(0.05, 0.22, dot(vec3(abs(position.x), position.yz) - vec3(0.182, 1.447, -0.018), vec3(0.7015, -0.7115, 0.0401)));
   gl_Position = projectionMatrix * mv;
 }`;
 const frag = /* glsl */ `
@@ -28,9 +28,9 @@ uniform vec3 uInk; uniform float uStrength;
 void main() {
   vec3 n = normalize(vN), v = normalize(vV);
   float nv = abs(dot(n, v));
-  float rim = pow(1.0 - nv, 2.2);
-  float body = 0.13 + 0.10 * (n.y * 0.5 + 0.5);
-  float a = (body + 1.15 * rim) * vA * uStrength;
+  float rim = pow(1.0 - nv, 1.8);
+  float body = 0.30 + 0.16 * (n.y * 0.5 + 0.5);
+  float a = (body + 1.5 * rim) * vA * uStrength;
   gl_FragColor = vec4(uInk * a, a);
 }`;
 
@@ -43,7 +43,7 @@ export function buildPhantom(rig: Rig, color: number): Phantom {
   const ink = new Color(color);
   const mat = new ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: { uInk: { value: ink }, uStrength: { value: 0 }, uLead: { value: 1 } }, transparent: true, depthWrite: false, blending: AdditiveBlending, side: FrontSide, toneMapped: false });
   const mesh = new SkinnedMesh(geo, mat);
-  mesh.bindMode = 'detached'; mesh.skeleton = solver.sink; mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.scale.setScalar(rig.scale); mesh.visible = false;
+  mesh.bindMode = 'detached'; mesh.skeleton = solver.sink; mesh.boundingSphere = new Sphere(new Vector3(0, 0.95, 0), 1.6); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.scale.setScalar(rig.scale); mesh.visible = false;
   const pose = STANCE.slice(), mark = new Vector3();
   return {
     object: mesh,

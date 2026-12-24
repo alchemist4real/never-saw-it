@@ -319,9 +319,11 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
         )}
         {screen === 'fight' && !loading && mode && (
           <>
+            <div style={{ visibility: paused ? 'hidden' : undefined }}>
             <Hud bus={director.bus} mySide={mode.kind === 'online' ? (mode.match.mySide as Side) : 0} names={names}
               showTouch={matchMedia('(pointer: coarse)').matches} handed={save.settings.handed} belief={save.settings.belief} />
             {gym && <GymOverlay gym={gym} bus={director.bus} input={director.input} onSkip={home} />}
+            </div>
           </>
         )}
         {screen === 'fight' && corner && <Corner {...corner} />}

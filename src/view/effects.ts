@@ -35,6 +35,7 @@ export class Effects {
           if (aB.w == 1.) { s *= 1. + k * 3.2; off = position.xy * s; }
           else if (aB.w == 0.) { off = d * position.y * s * (1. + sp * 1.9) + vec2(-d.y, d.x) * position.x * s; }
           else { float r = aC.z * 6.28 + age * (aC.z - .5) * 26.; mat2 R = mat2(cos(r), -sin(r), sin(r), cos(r)); off = R * (position.xy * vec2(.42 + aC.z * .5, 1.) * s) * vec2(1., cos(age * 13. + aC.z * 9.)); }
+          if (aB.w != 1.) off *= smoothstep(.12, .95, -mv.z);
           mv.xy += off; gl_Position = projectionMatrix * mv;
           float f = 1. - k; vC = vec4(aB.w == 2. ? vec3(1., .0242, .0116) : aB.w == 3. ? vec3(.0137, .1046, 1.) : vec3(1.), aB.w == 1. ? f * f * min(1., k * 9.) : min(1., f * 2.2));
         }`,

@@ -21,6 +21,7 @@ CACHE = os.environ.get('SCULPT_CACHE', '/tmp/sculpt-cache')
 TEX = int(os.environ.get('TEX', 1024))
 os.makedirs(OUT, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
 FEM = 1.0 if FRAME == 'f' else 0.0
+paint.FEM = FEM
 BASE = dict(mass=0.0, cut=0.75, brow=0.5, nose=0.0, fem=FEM)
 VARIANTS = dict(heavy=dict(mass=1.0), light=dict(mass=-1.0), soft=dict(cut=0.0), brow=dict(brow=1.0), nose=dict(nose=1.0))
 T0 = time.time()
@@ -31,7 +32,8 @@ sm = kit.smooth
 def cached(name, fn):
     import hashlib
     h = hashlib.md5()
-    for f in ('sdf.py', 'grid.py', 'body.py', 'head.py', 'kit.py', 'parts.py'):
+    kitted, bare = name in ('glove', 'boot'), name.endswith(('-b', '-h', '-mask'))
+    for f in ('sdf.py', 'grid.py') + (() if kitted else ('body.py', 'parts.py') if name.endswith('-b') else ('body.py', 'head.py', 'parts.py')) + (() if bare else ('kit.py',)):
         h.update(open(f, 'rb').read())
     path = f'{CACHE}/{name}-{h.hexdigest()[:10]}.npz'
     if os.path.exists(path):
@@ -52,7 +54,8 @@ class Skin:
     """Body grid and the finer head grid, cross-faded in the neck."""
 
     def __init__(self, tag, p):
-        self.b = cached(f'{FRAME}-{tag}-b', lambda: parts.skin_body(p, 0.0035))
+        bt = 'base' if tag in ('brow', 'nose') else tag
+        self.b = cached(f'{FRAME}-{bt}-b', lambda: parts.skin_body(p, 0.0035))
         self.h = cached(f'{FRAME}-{tag}-h', lambda: parts.skin_head(p))
 
     def __call__(self, P):
@@ -195,13 +198,14 @@ def weights_skin(V, T, F_mask):
     P = V.copy(); P[:, 0] = np.abs(P[:, 0])
     Sh, Kn = (np.array(J[k]) for k in ('shoulder', 'knee'))
     pl = nrm(UD + np.array([0.30, 0.05, 0]))
-    arm = ((P - Sh) @ pl > -0.004) & (P[:, 0] > 0.13) & (P[:, 1] > 0.8)
+    # past the shoulder, and on the arm's side of the bisector that runs down from the armpit
+    arm = ((P - Sh) @ pl > -0.004) & ((P - np.array([0.190, 1.360, 0])) @ np.array([0.924, 0.383, 0]) > 0) & (P[:, 1] > 0.8)
     fore = arm & ((P - ELB) @ nrm(UD + FA) > 0)
     y = P[:, 1]
     isleg = (y < 0.95) & ~arm
     f = F_mask(P)
-    isneck = (y > 1.485 - 0.25 * (P[:, 2] + 0.045)) & (P[:, 0] < 0.075) & ~arm
-    ishead = isneck & ((f < 0.004) | (y > 1.665)) & (y > 1.545)
+    isneck = (y > 1.485 - 0.25 * (P[:, 2] + 0.045)) & (P[:, 0] < np.where(y > 1.60, 0.13, 0.075)) & ~arm
+    ishead = isneck & ((f < 0.004) | (y > 1.665) | ((P[:, 2] > 0.050) & (y > 1.572)) | ((P[:, 0] > 0.058) & (y > 1.61))) & (y > 1.545)
     torso = ~arm & ~isleg & ~isneck
     sides = [('L', left), ('R', ~left)]
     W[isneck & ~ishead, BI['neck']] = 1
@@ -220,7 +224,7 @@ def weights_skin(V, T, F_mask):
     # diffuse over the surface: how far each joint is allowed to pull the skin
     lam = np.full(n, 0.030 ** 2)
     dist = lambda c: np.linalg.norm(P - np.asarray(c), axis=1)
-    lam += (0.036 ** 2 - lam) * np.exp(-(dist(Sh) / 0.13) ** 2)
+    lam += (0.042 ** 2 - lam) * np.exp(-(dist(Sh) / 0.13) ** 2)
     lam += (0.017 ** 2 - lam) * np.exp(-(dist(ELB) / 0.08) ** 2)
     lam += (0.020 ** 2 - lam) * np.exp(-(dist(Kn) / 0.09) ** 2)
     lam += (0.013 ** 2 - lam) * (sm(1.53, 1.57, y) * (P[:, 0] < 0.1))
@@ -232,9 +236,12 @@ def weights_skin(V, T, F_mask):
     lip = np.degrees(np.arctan2(-64.0 - hy, 92 - hz))
     soft = 1.0 + 9.0 * sm(24, 42, mm[:, 0]) + 14 * sm(86, 60, mm[:, 2])
     jw = sm(0, 1, (lip - ang) / soft * 0.5 + 0.5) * sm(-2, 22, mm[:, 2])
-    jw *= sm(-128, -112, mm[:, 1] - 0.25 * mm[:, 2])
+    jw *= sm(-142, -104, mm[:, 1] - 0.25 * mm[:, 2])
     inmouth = (mm[:, 0] < 27) & (np.abs(mm[:, 1] + 64) < 9) & (mm[:, 2] < 90)
     jw = np.where(inmouth, np.where(mm[:, 1] < -64, 1.0, 0.0), jw)
+    # the opening is an almond: where the slit ends, both lips move together
+    c = sm(5, 18.5, mm[:, 0]) * np.exp(-((mm[:, 1] + 65) / 14) ** 4) * sm(35, 60, mm[:, 2])
+    jw = jw * (1 - c) + 0.42 * c * sm(36, 24, mm[:, 0])
     take = jw * W[:, BI['head']]
     W[:, BI['jaw']] += take; W[:, BI['head']] -= take
     # upper lids
@@ -280,7 +287,7 @@ def weights_trunks(V, T):
     W[(y <= 1.055) & ~leg, BI['hips']] = 1
     W[leg & (x >= 0), BI['thighL']] = 1
     W[leg & (x < 0), BI['thighR']] = 1
-    W = np.clip(smoothlap(V, T, np.full(len(V), 0.040 ** 2)).solve(W), 0, 1)
+    W = np.clip(smoothlap(V, T, np.full(len(V), 0.052 ** 2)).solve(W), 0, 1)
     P = V.copy(); P[:, 0] = np.abs(x)
     split(W, P)
     return W
@@ -326,12 +333,12 @@ def main():
     hide |= F_gl(P) < -0.006
     hide |= (e < 12.9) & (mm[:, 2] < head.EYE[2] + 4)
     V, T = cull(V, T, hide)
-    V, T = largest(V, T)
+    V, T = largest(V, T, 3)   # torso and two legs: the trunks hide what joined them
     log('skin mc', len(V), len(T))
     q, T = simplify(warp(V), T, 15500)
     V = project(skin, unwarp(q), 4)
     T = orient(V, T, skin)
-    V, T = largest(V, T)
+    V, T = largest(V, T, 3)
     log('skin', len(V), len(T))
 
     # name, material, V, T, W, field, texture scale
@@ -341,7 +348,7 @@ def main():
         v, t = mesh_grid(g); v, t = largest(v, t, keep)
         if drop is not None: v, t = cull(v, t, drop(v))
         v, t = simplify(v, t, target)
-        F = Part(g); t = orient(v, t, F)
+        F = Part(g); v = project(F, v, 5, 0.0015, 0.004); t = orient(v, t, F)
         return [name, mat, v, t, w(v, t), F, scale]
     pieces.append(piece('trunks', 2, tr, 2600, weights_trunks, 0.75))
     pieces.append(piece('glove', 1, gl, 1500, lambda v, t: rigid(len(v), 'handL'), 1.5))

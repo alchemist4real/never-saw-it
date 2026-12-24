@@ -9,7 +9,7 @@ import { FIGHT_DISTANCE, createFighterRig, createPhantom, type FighterRig } from
 import { Floor } from './floor';
 import { Post, neutralLook, type Look2D } from './post';
 import { Referee } from './referee';
-import { Tape, type Frame } from './tape';
+import { Tape, copyInto, type Frame } from './tape';
 import { noiseTexture } from './textures';
 import { ROPE, World } from './world';
 
@@ -98,7 +98,7 @@ export class Stage implements FightView {
     const w = this.canvas.clientWidth || this.canvas.width || 1, h = this.canvas.clientHeight || this.canvas.height || 1, T = TIER[this.q];
     this.dpr = Math.min(globalThis.devicePixelRatio || 1, T.dpr) * this.scale;
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
-    this.post.resize(w * this.dpr, h * this.dpr, T.samples);
+    this.post.resize(w * this.dpr, h * this.dpr, T.samples, this.q === 'low');
     this.cams.aspect = w / h;
   }
 
@@ -187,9 +187,10 @@ export class Stage implements FightView {
   private lights(dt: number): void {
     const c = this.cams.cam.position, S = this.cams.subject, W = this.world;
     let x = c.x - S.x, z = c.z - S.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l;
-    const A = 0.75, kx = x * Math.cos(A) + z * Math.sin(A), kz = z * Math.cos(A) - x * Math.sin(A);
+    const solo = this.pov === 'solo', A = solo ? 0.6 : 0.75, out = solo ? 3.3 : 2.3, kx = x * Math.cos(A) + z * Math.sin(A), kz = z * Math.cos(A) - x * Math.sin(A);
     const k = 1 - Math.exp(-dt * 6);
-    a1.set(S.x * 0.75 + kx * 1.75, 5.9, S.z * 0.75 + kz * 1.75);
+    // Being looked at, a lamp low enough to find a face behind its own gloves.
+    a1.set(S.x * 0.75 + kx * out, solo ? 4.3 : 5.3, S.z * 0.75 + kz * out);
     if (W.key.position.distanceTo(a1) > 2.2 || dt === 0) W.key.position.copy(a1); else W.key.position.lerp(a1, k);
     W.key.target.position.set(S.x * 0.8, 0.9, S.z * 0.8);
     a2.set(S.x - x * 5 + z * 2.8, 3.3, S.z - z * 5 - x * 2.8);
@@ -200,11 +201,12 @@ export class Stage implements FightView {
   frame(f: FrameInfo): void {
     if (this.lost || this.dead || !this.rigs || !this.belief || this.ko) return;
     const s = f.cur, me = f.mySide, dt = Math.min(f.dt, 0.1), R = this.rigs;
-    if (s.tick < this.lastTick - 30) this.newFight();
+    if (s.tick < this.lastTick - 30 && this.pov !== 'solo') this.newFight();
     if (this.lastPhase !== -1 && s.phase !== this.lastPhase && (s.phase === Phase.CORNER || this.lastPhase === Phase.CORNER)) { this.cams.snap(); this.fx.clear(); }
     this.lastTick = s.tick; this.lastPhase = s.phase;
 
-    this.floor.update(s, dt);
+    this.floor.update(s, dt); this.world.stools.visible = s.phase === Phase.CORNER;
+    if (this.pov === 'solo') { this.floor.spot[0].x = 0; this.floor.spot[0].z = 0; }
     const victim = s.f[0].act === Act.STUN || s.f[0].act === Act.DOWN ? 0 : 1;
     this.placeRigs(s.freeze > 0 ? 0.0011 * Math.min(8, s.freeze) : 0, victim);
     this.ropes(s);
@@ -248,7 +250,7 @@ export class Stage implements FightView {
   private lastDown(): Side { return this.keptKd ? (this.keptKd.by === 0 ? 1 : 0) : 0; }
 
   private grade(s: SimState, me: Side | null): void {
-    const L = this.L; L.kick = this.kick; L.white = 0; L.dark = 0; L.age = 0; L.ink = 1; L.silver = 0; L.exposure = 1;
+    const L = this.L; L.kick = this.kick; L.white = 0; L.dark = 0; L.age = 0; L.ink = 1; L.silver = 0; L.exposure = s.phase === Phase.CORNER ? 0.66 : this.pov === 'solo' ? 0.78 : 1;
     L.tearR = this.belief!.tear[0]; L.tearB = this.belief!.tear[1]; L.tunnel = 0; L.ghost = 0; L.mine = -1;
     if (me === null) return;
     L.mine = me;
@@ -276,14 +278,16 @@ export class Stage implements FightView {
 
   /** If this machine cannot hold the frame, give up pixels first and effects second. */
   private watch(dt: number): void {
-    if (!this.auto || dt > 0.09) return;
+    if (!this.auto || dt > 0.3) return;
     this.slowT += dt;
-    if (++this.frames < 90) return;
+    if (++this.frames < 90 && this.slowT < 2) return;
     const avg = this.slowT / this.frames; this.frames = 0; this.slowT = 0;
     this.bad = avg > 1 / 47 ? this.bad + 1 : 0;
     if (this.bad < 2) return;
     this.bad = 0;
-    if (this.scale > 0.72) this.scale *= 0.84;
+    // Far off the pace there is no point in walking down one step at a time.
+    if (avg > 1 / 25 && this.q !== 'low') { this.q = 'low'; this.scale = 1; this.world.setQuality('low'); }
+    else if (this.scale > 0.72) this.scale *= 0.84;
     else if (this.q !== 'low') { this.q = this.q === 'high' ? 'medium' : 'low'; this.scale = this.q === 'low' ? 0.9 : 0.85; this.world.setQuality(this.q); }
     else return;
     this.resize();
@@ -300,12 +304,14 @@ export class Stage implements FightView {
   playKnockout(): Promise<Blob> {
     const r = this.beginKnockout();
     if (!r) return Promise.reject(new Error('no knockdown on tape'));
+    // The last live frame is from someone else's eyes. Black goes up now, not on the next refresh.
+    try { r.step(0); } catch (e) { this.endKnockout(); return Promise.reject(e as Error); }
     return new Promise((res, rej) => {
       let last = performance.now();
       const tick = (now: number) => {
         if (this.dead) { this.ko = null; rej(new Error('disposed')); return; }
-        // A dropped frame must not eat the punch.
-        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        // A dropped frame must not eat the punch, and the first refresh can be stamped earlier than the call.
+        const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
         let more: boolean;
         try { more = this.lost || r.step(dt); } catch (e) { this.endKnockout(); rej(e as Error); return; }
         if (more) requestAnimationFrame(tick); else { this.endKnockout(); r.photo.then(res, rej); }
@@ -315,15 +321,17 @@ export class Stage implements FightView {
   }
   endKnockout(): void { this.ko = null; this.belief?.reset(); this.belief?.hide(); this.cams.snap(); this.setFp(null); this.world.studio(null, 0); }
 
+  private sa: SimState | null = null; private sb: SimState | null = null;
   /** Used by Replay: show one instant of the tape. */
   show(A: Frame, B: Frame, alpha: number, dt: number): void {
     const F = this.floor, R = this.rigs!, m = (p: number, q: number) => p + (q - p) * alpha;
     F.spot[0].x = m(A.x0, B.x0); F.spot[0].z = m(A.z0, B.z0); F.spot[1].x = m(A.x1, B.x1); F.spot[1].z = m(A.z1, B.z1);
     F.theta = m(A.yaw, B.yaw); F.spot[0].yaw = F.theta; F.spot[1].yaw = F.theta + Math.PI; F.dx = Math.sin(F.theta); F.dz = Math.cos(F.theta); F.dist = m(A.dist, B.dist);
-    this.placeRigs(0, 0); this.ropes(B.s);
-    R[0].update(B.s.f[0], A.s.f[0], B.s.f[1], B.s, alpha, dt, F.dist);
-    R[1].update(B.s.f[1], A.s.f[1], B.s.f[0], B.s, alpha, dt, F.dist);
-    this.placeRigs(0, 0);
+    // The rigs know each other by the identity of their states, so the tape is played through one pair.
+    const a = (this.sa ??= cloneState(A.s)), b = (this.sb ??= cloneState(B.s)); copyInto(a, A.s); copyInto(b, B.s);
+    this.placeRigs(0, 0); this.ropes(b);
+    R[0].update(b.f[0], a.f[0], b.f[1], b, alpha, dt, F.dist);
+    R[1].update(b.f[1], a.f[1], b.f[0], b, alpha, dt, F.dist);
   }
   /** Everything Replay needs, without making it public API. */
   get kit() { return { rigs: this.rigs!, belief: this.belief!, cams: this.cams, floor: this.floor, fx: this.fx, look: this.L, world: this.world, ref: this.ref, post: this.post, scene: this.scene }; }
@@ -387,7 +395,7 @@ export class Replay {
       if (pre) { const ph = ((T - this.S) / 52 * 1.35) % 1, top = by === 0 ? f.top0 : f.top1, p = by === 0 ? f.p0 : f.p1; belief.pose(by, top, clamp(ph / 0.6), inkOf(p) * clamp(ph * 9) * (1 - clamp((ph - 0.8) * 5)), 1); }
       else belief.pose(by, this.kd.top, clamp(Math.pow(u, 1.22) * 1.12), sure, 1.15);
       cams.eyes(l, rigs, floor, dt); cams.finish(dt);
-      L.dark = clamp(1 - t / 0.22); L.tunnel = pre ? 0.42 + 0.2 * u : 0.62 + 0.2 * u; L.silver = pre ? 0.12 * u : 0.12 + 0.12 * (1 - u); L.kick = pre ? 0 : 0.12 * u;
+      L.dark = clamp(1 - (t - 0.05) / 0.2); L.tunnel = pre ? 0.42 + 0.2 * u : 0.62 + 0.2 * u; L.silver = pre ? 0.12 * u : 0.12 + 0.12 * (1 - u); L.kick = pre ? 0 : 0.12 * u;
       this.v.hall(dt * (pre ? 0.8 : 0.22));
     } else if (t < this.t3) {
       const u = (t - this.t2) / (this.t3 - this.t2);
@@ -408,7 +416,7 @@ export class Replay {
       const push = clamp(k / 1.4);
       a1.copy(this.cp).lerp(this.cl, push * 0.035);
       cams.set(a1, this.cl, this.framed(cams.aspect), 0.02); cams.finish(0);
-      L.white = clamp(1 - k * 4.2); L.tunnel = 0; L.age = 0.25; L.ink = 0; L.exposure = 1.04;
+      L.white = clamp(1 - k * 4.2); L.tunnel = 0; L.age = 0.25; L.ink = 0; L.exposure = 0.78;
     }
     this.v.expose(dt);
     if (t >= this.t4) { world.studio(null, 0); return false; }
@@ -463,8 +471,8 @@ export class Replay {
     this.v.hall(0);
     // Flash on the bracket, left of the lens, a touch high.
     const vx = this.cl.x - this.cp.x, vz = this.cl.z - this.cp.z, vl = Math.hypot(vx, vz) || 1;
-    world.studio(a4.set(this.cp.x + (vz / vl) * 0.8, 2.15, this.cp.z - (vx / vl) * 0.8), 2.6);
-    L.white = 0; L.tunnel = 0; L.ghost = 0; L.dark = 0; L.silver = 0; L.ink = 0; L.age = 0.1; L.kick = 0; L.exposure = 1.04; L.tearR = L.tearB = 0;
+    world.studio(a4.set(this.cp.x + (vz / vl) * 0.8, 2.15, this.cp.z - (vx / vl) * 0.8), 1.0);
+    L.white = 0; L.tunnel = 0; L.ghost = 0; L.dark = 0; L.silver = 0; L.ink = 0; L.age = 0.1; L.kick = 0; L.exposure = 0.78; L.tearR = L.tearB = 0;
     try {
       const cv = post.photograph(scene, cams.cam, L, 1200, 900);
       cv.toBlob((b) => (b ? this.give(b) : this.fail(new Error('photograph'))), 'image/jpeg', 0.9);

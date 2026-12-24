@@ -81,6 +81,11 @@ def trunks(p, flesh, h=0.0028):
     fl = fl + 0.05 * smooth(0.90, 0.84, Y)
     q = np.maximum(0.02 - np.abs(fl - g.d), 0) / 0.02
     g.d = np.minimum(fl, g.d) - q ** 3 * 0.02 / 6
+    # Satin bridges what is under it: no seam up the seat.
+    m = 34   # room to grow and shrink without touching the walls
+    c = Grid(g.lo, g.lo + (g.n - 1) * h, h); c.d = np.pad(g.d, ((0, 0), (0, 0), (m, m)), mode='reflect', reflect_type='odd'); c.close(0.075); c.d = c.d[:, :, m:-m]
+    w = smooth(0.865, 0.925, Y)
+    g.d = g.d * (1 - w) + np.minimum(c.d, g.d) * w
     cx, cz = 0.098 + (0.90 - Y) * 0.126, 0.002
     leg = smooth(0.93, 0.80, Y)
     th = np.arctan2(X - cx * leg, Z - cz)

@@ -28,14 +28,15 @@ def build(style, _):
     x, y, z = X * 1000, (Y - head.EYE_Y) * 1000, Z * 1000
     H = hairline(x, y, z)
     n1, n2 = noise3(d.shape, 3, 1), noise3(d.shape, 1.3, 2)
-    edge = lambda w: sm(-1, w, H)
+    edge = lambda w: sm(3, w + 7, H)   # the painted hairline shows first, the mass rises behind it
     a = np.arctan2(x, z + 5)
     if style == 'crop':
         d = d - (-3 + 8.0 * edge(9) + 0.35 * n1)
     elif style == 'flat':
         side = d - (-3 + 8.5 * edge(9) + 2.5 * sm(30, 80, y))
-        box = np.maximum(np.maximum(np.abs(x) - (66 + 0.04 * (y - 60)), y - (126 - 0.05 * (z + 20))), np.maximum(z - 70 - 0.12 * (y - 70), -z - 98))
+        box = np.maximum(np.maximum(np.abs(x) - (61 + 0.05 * (y - 60)), y - (115 - 0.07 * (z + 20))), np.maximum(z - 70 - 0.12 * (y - 70), -z - 98))
         box = np.maximum(box, 62 - y)
+        box = gaussian_filter(box, 3.2)
         k = np.maximum(14 - np.abs(box - side), 0) / 14
         d = np.minimum(side, np.maximum(box, d - 40)) - k ** 3 * 14 / 6 + 0.5 * n1
     elif style == 'afro':
@@ -77,5 +78,6 @@ def build(style, _):
     ear = np.sqrt(((y + 9) / 31) ** 2 + ((z + 12) / 21) ** 2) - 1
     if style not in ('afro',):
         d = np.maximum(d, np.where(np.abs(x) > 60, -ear * 20, -20))
+    d = np.maximum(d, np.where(z > 5, -(H + 8), -50))   # nothing grows out of the face
     g.d = gaussian_filter(np.clip(d / 1000, -0.05, 0.05).astype(np.float32), 0.6)
     return g

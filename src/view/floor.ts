@@ -1,6 +1,6 @@
 /** Where on the canvas the fight is. Turns the one-dimensional `ground` into two people moving round a ring. */
 import { Act, Phase, onRopes, type Side, type SimState } from '../sim';
-import { ROPE } from './world';
+import { CORNER, ROPE } from './world';
 
 export interface Spot { x: number; z: number; yaw: number }
 
@@ -25,6 +25,13 @@ export class Floor {
 
   update(s: SimState, dt: number): void {
     this.t += dt;
+    if (s.phase === Phase.CORNER) {
+      // Each man to his own post, facing out. The camera cuts on the same frame.
+      const q = CORNER, [a, b] = this.spot;
+      a.x = a.z = -q; a.yaw = Math.PI / 4; b.x = b.z = q; b.yaw = (Math.PI * 5) / 4;
+      this.g = this.gv = this.inset = 0; this.want = this.D; this.dist = q * 2 * Math.SQRT2; this.dx = this.dz = Math.SQRT1_2;
+      return;
+    }
     const pinned = onRopes(s, 0) || onRopes(s, 1);
     const still = s.phase !== Phase.FIGHT;
     // They circle, change their minds, circle back. On the ropes nobody circles.

@@ -12,6 +12,9 @@ import { CROWD_COLS, CROWD_ROWS, canvasTexture, crowdTexture, pressTexture, rng,
 /** Half-width of the rope square, and of the platform. */
 export const ROPE = 2.95;
 export const DECK = 3.5;
+const SHADOW: Record<Quality, number> = { low: 768, medium: 1024, high: 2048 };
+/** How far out along each axis the stools stand. */
+export const CORNER = 2.38;
 const FLOOR = -1.2;
 const ROPE_Y = [0.48, 0.9, 1.32];
 const grey = (l: number) => new Color().setScalar(l);
@@ -26,9 +29,9 @@ export interface Flash { t: number; power: number; idx: number }
 
 export class World {
   readonly root = new Group();
-  readonly key = new SpotLight(0xffffff, 7.2, 0, 0.62, 1, 0);
-  readonly rim = new DirectionalLight(0xffffff, 4.6);
-  readonly bounce = new HemisphereLight(0x080808, 0xa8a8a8, 0.7);
+  readonly key = new SpotLight(0xffffff, 5.6, 0, 0.62, 1, 0);
+  readonly rim = new DirectionalLight(0xffffff, 3.4);
+  readonly bounce = new HemisphereLight(0x080808, 0xb4b4b4, 1.0);
   private readonly bulb = new PointLight(0xffffff, 0, 0, 0.6);
   /** Per side of the ring: where along it, how far out, wobble amplitude, phase. */
   private readonly ropeU: Vector4[] = [0, 1, 2, 3].map(() => new Vector4(0, 0, 0, 0));
@@ -46,6 +49,8 @@ export class World {
   private readonly crowdMax: number;
   private readonly trash: { dispose(): void }[] = [];
   private t = 0;
+  readonly stools: Mesh;
+  private cones: Mesh | null = null;
   excite = 0;
   /** Current flash illumination, 0..1+, for the post pass. */
   flashLevel = 0;
@@ -59,9 +64,9 @@ export class World {
     /* light */
     const k = this.key;
     k.castShadow = true;
-    k.shadow.mapSize.setScalar(q === 'high' ? 2048 : 1024);
+    k.shadow.mapSize.setScalar(SHADOW[q]);
     k.shadow.camera.near = 2; k.shadow.camera.far = 9;
-    k.shadow.bias = -0.0006; k.shadow.normalBias = 0.012; k.shadow.radius = 1.6;
+    k.shadow.bias = -0.0006; k.shadow.normalBias = 0.03; k.shadow.radius = 1.6; k.shadow.intensity = 0.9;
     this.root.add(k, k.target, this.rim, this.rim.target, this.bounce, this.bulb);
 
     /* canvas */
@@ -104,6 +109,17 @@ export class World {
     const postMesh = new Mesh(keep(mergeGeometries(bits)), keep(new MeshLambertMaterial({ vertexColors: true })));
     postMesh.castShadow = postMesh.receiveShadow = true; this.root.add(postMesh);
 
+    /* stools: only out between rounds */
+    const st: BufferGeometry[] = [];
+    for (const k of [-1, 1]) {
+      const cx = k * (CORNER + 0.085), cz = cx;
+      const seat = tint(new CylinderGeometry(0.17, 0.16, 0.045, 22), 0.34); seat.translate(cx, 0.437, cz); st.push(seat);
+      for (let i = 0; i < 3; i++) { const leg = tint(new CylinderGeometry(0.014, 0.012, 0.45, 8), 0.3); leg.rotateX(0.22); leg.translate(0, 0.21, 0.13); leg.rotateY((i / 3) * Math.PI * 2 + 0.4); leg.translate(cx, 0, cz); st.push(leg); }
+      const pail = tint(new CylinderGeometry(0.13, 0.1, 0.22, 20, 1), 0.42); pail.translate(cx - k * 0.52, 0.11, cz + k * 0.1); st.push(pail);
+      const water = tint(new CylinderGeometry(0.115, 0.115, 0.005, 20), 0.03); water.translate(cx - k * 0.52, 0.221, cz + k * 0.1); st.push(water);
+    }
+    this.stools = new Mesh(keep(mergeGeometries(st)), postMesh.material); this.stools.castShadow = this.stools.receiveShadow = true; this.stools.visible = false; this.root.add(this.stools);
+
     this.root.add(this.buildRopes(q, keep));
     this.buildLamps(keep);
 
@@ -133,7 +149,7 @@ export class World {
             gl_FragColor = vec4(vec3(a * vA * uGain * .2), 1.);
           }`,
       }));
-      const mesh = new Mesh(keep(mergeGeometries(cones)), m); mesh.renderOrder = 6; mesh.frustumCulled = false; this.root.add(mesh);
+      const mesh = new Mesh(keep(mergeGeometries(cones)), m); mesh.renderOrder = 6; mesh.frustumCulled = false; this.root.add(mesh); this.cones = mesh;
     }
 
     /* the house */
@@ -348,10 +364,12 @@ export class World {
   }
 
   setQuality(q: Quality): void {
-    const s = q === 'high' ? 2048 : 1024;
+    const s = SHADOW[q];
     if (this.key.shadow.mapSize.x !== s) { this.key.shadow.mapSize.setScalar(s); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
     (this.crowd.geometry as InstancedBufferGeometry).instanceCount = this.crowdMax;
-    this.smoke.visible = true;
+    // Big soft transparent layers are what a phone chokes on.
+    if (this.cones) this.cones.visible = q !== 'low';
+    const g = this.smoke.geometry as InstancedBufferGeometry; g.instanceCount = Math.min(g.getAttribute('iPos').count, q === 'low' ? 5 : 12);
   }
 
   /** Lean on a side of the ring. side: 0 +z, 1 +x, 2 -z, 3 -x. u in -1..1 along it, out in metres. */

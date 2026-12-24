@@ -1,4 +1,4 @@
-import { Group, Quaternion, SkinnedMesh, Vector3, type Object3D } from 'three';
+import { Group, Quaternion, SkinnedMesh, Sphere, Vector3, type Object3D } from 'three';
 import type { Look } from '../../contracts';
 import type { FighterState, SimState } from '../../sim';
 import type { FighterRig } from './api';
@@ -40,6 +40,8 @@ export class Rig implements FighterRig, Target {
     this.mesh = new SkinnedMesh(dressed.geometry, createMaterial(sculpt, look));
     this.mesh.bindMode = 'detached';
     this.mesh.skeleton = this.solver.sink;
+    // three would skin every vertex on the CPU to find this, through bones we do not have.
+    this.mesh.boundingSphere = new Sphere(new Vector3(0, 0.95, 0), 1.6);
     this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.scale.setScalar(this.scale); this.mesh.name = 'fighter';
     this.object.add(this.mesh);
@@ -82,7 +84,7 @@ export class Rig implements FighterRig, Target {
     const p = this.fpPose; p.set(q);
     for (const o of [P.L, P.R]) {
       const lead = o === P.L, rest = 1 - Math.min(1, Math.max(0, p[o + H.w]));
-      p[o + H.x] += (lead ? 0.135 : 0.145) * rest; p[o + H.y] -= (lead ? 0.03 : 0.02) * rest; p[o + H.z] += (lead ? 0.02 : 0.12) * rest;
+      p[o + H.x] += (lead ? 0.140 : 0.150) * rest; p[o + H.y] -= (lead ? 0.080 : 0.075) * rest; p[o + H.z] += (lead ? 0.02 : 0.12) * rest;
       p[o + H.el] += 0.25 * rest;
     }
     return p;
@@ -103,6 +105,7 @@ export class Rig implements FighterRig, Target {
     this.view = mode;
     const r = mode === 'fp' ? this.dressed.arms : this.dressed.all;
     this.dressed.geometry.setDrawRange(r.start, r.count);
+    (this.mesh.material as ReturnType<typeof createMaterial>).uniforms.uOwn.value = mode === 'fp' ? 1 : 0;
   }
   private out(q: Vector3, o: Vector3): Vector3 { this.object.updateWorldMatrix(true, false); return this.object.localToWorld(o.copy(q).multiplyScalar(this.scale)); }
   headWorld(o: Vector3): Vector3 { return this.out(this.solver.eye, o); }
@@ -112,7 +115,7 @@ export class Rig implements FighterRig, Target {
 }
 
 const looks = new Map<string, Promise<Dressed>>();
-const hash = (l: Look) => JSON.stringify([l.frame, l.mass, l.cut, l.hair, l.brow, l.nose]);
+const hash = (l: Look) => JSON.stringify([l.frame, l.mass, l.cut, l.hair, l.brow, l.nose, l.skin, l.hairTone, l.height, l.beard, l.trunks.tone]);
 export async function buildRig(look: Look, southpaw: boolean): Promise<Rig> {
   const sc = await loadSculpt(look.frame), k = hash(look), pre = looks.get(k);
   looks.delete(k); // a geometry belongs to one rig: draw ranges and disposal are not shared

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The web view needs no privileged commands.",
+  "windows": ["main"],
+  "permissions": []
+}

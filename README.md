@@ -4,9 +4,9 @@
 
 ![Never Saw It](public/og.png)
 
-A boxing game by **alchemist4real studio** where damage is measured in surprise. Your opponent is building a model of you, and you can see it: a
-phantom glove, in his corner's colour, throwing the punch he is sure is coming. Throw that one and he slips it. Throw
-another and it lands exactly as hard as he was wrong.
+A boxing game by **alchemist4real studio** where damage is measured in surprise. Your opponent is building a model of
+you, and you can see it: a phantom glove, in his corner's colour, throwing the punch he is sure is coming. Throw that
+one and he slips it. Throw another and it lands exactly as hard as he was wrong.
 
 So you sell the jab. You sell it again. Then you throw the hook.
 
@@ -26,7 +26,10 @@ The world is black and white. Only belief has colour.
 | Guard | hold `Space` | left half: hold |
 | Feint | guard while the punch winds up | the same |
 
-Played in landscape. Gamepads work too. The Android app is on the Releases page.
+Played in landscape. Gamepads work too.
+
+- **Web**: https://never-saw-it.vercel.app
+- **Android**: the APK is on the [Releases](../../releases) page. Android 8 or newer.
 
 ## Build
 

@@ -5,7 +5,7 @@ import { Act, Phase, type Punch, type Side, type SimEvent, type SimState } from 
 import type { FighterRig } from './fighter';
 import type { Floor } from './floor';
 
-export type Shot = 'eyes' | 'canvas' | 'side' | 'three' | 'low' | 'high' | 'wide' | 'menu' | 'corner';
+export type Shot = 'eyes' | 'canvas' | 'side' | 'three' | 'low' | 'high' | 'wide' | 'menu' | 'corner' | 'solo';
 const LONG: Shot[] = ['side', 'three', 'low', 'side', 'high'];
 const clamp = MathUtils.clamp;
 const v1 = new Vector3(), v2 = new Vector3(), d = new Vector3(), q1 = new Quaternion(), Z = new Vector3(0, 0, 1);
@@ -45,11 +45,12 @@ export class Cameras {
   }
 
   private choose(pov: Pov, s: SimState, me: Side | null): Shot {
+    if (pov === 'solo') return 'solo';
     if (pov === 'menu') return 'menu';
     if (pov === 'corner' || s.phase === Phase.CORNER) return 'corner';
     if (pov === 'broadcast' || me === null) {
       if (s.phase === Phase.COUNT) return 'wide';
-      if (this.shot === 'eyes' || this.shot === 'canvas' || this.shot === 'menu' || this.shot === 'corner' || this.shot === 'wide') return 'side';
+      if (this.shot === 'eyes' || this.shot === 'canvas' || this.shot === 'menu' || this.shot === 'corner' || this.shot === 'solo' || this.shot === 'wide') return 'side';
       const quiet = s.f[0].act !== Act.WINDUP && s.f[1].act !== Act.WINDUP && s.freeze === 0;
       if ((this.wantCut && this.shotT > 2.2 && quiet) || (this.shotT > 7.5 && quiet)) { this.order = (this.order + 1) % LONG.length; return LONG[this.order]; }
       return this.shot;
@@ -81,6 +82,7 @@ export class Cameras {
     else if (this.shot === 'canvas') this.fallen(me ?? 0, s, rigs, floor, refAt, dt);
     else if (this.shot === 'menu') this.menu(floor);
     else if (this.shot === 'corner') this.corner(me ?? 0, rigs, floor);
+    else if (this.shot === 'solo') this.solo(floor);
     else if (this.shot === 'wide') this.wide(s, floor, refAt, dt);
     else this.ringside(s, dt);
     this.finish(dt);
@@ -186,6 +188,14 @@ export class Cameras {
     this.fov = this.fit(2.6, 1.85, dist);
     this.sx = clamp((this.aspect - 0.9) * 0.55, 0, 0.42);
     this.roll = Math.sin(this.t * 0.11) * 0.02;
+  }
+
+  /** The weigh-in: one man, turning, with the left of the frame kept for the clerk. */
+  private solo(floor: Floor): void {
+    const M = floor.spot[0], a = M.yaw + 0.55 + this.t * 0.2, R = 4.1;
+    this.look.set(M.x, 0.95, M.z); this.pos.set(M.x + Math.sin(a) * R, 1.12 + 0.12 * Math.sin(this.t * 0.17), M.z + Math.cos(a) * R);
+    this.subject.set(M.x, 1.2, M.z);
+    this.fov = this.fit(1.5, 2.16, R); this.sx = clamp((this.aspect - 0.9) * 0.55, 0, 0.44); this.roll = 0;
   }
 
   private corner(me: Side, rigs: [FighterRig, FighterRig], floor: Floor): void {

@@ -77,7 +77,8 @@ export interface FrameInfo {
 
 /* ---------- view (src/view/index.ts exports createView) ---------- */
 
-export type Pov = 'fighter' | 'broadcast' | 'menu' | 'corner';
+/** 'solo' = the look editor: side 0 alone, in stance, slowly turning, right of centre. */
+export type Pov = 'fighter' | 'broadcast' | 'menu' | 'corner' | 'solo';
 export type Quality = 'low' | 'medium' | 'high';
 
 export interface FightView {

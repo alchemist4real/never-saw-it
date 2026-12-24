@@ -10,3 +10,4 @@ src-tauri/target
 keystore.properties
 *.apk
 *.aab
+__pycache__

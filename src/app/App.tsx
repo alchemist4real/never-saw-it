@@ -8,18 +8,32 @@ import { goLandscape } from './orient';
 import { getSave, patchSave, subscribeSave } from './store';
 
 const Presents = lazy(() => import('../ui/screens/Presents'));
-const Title = lazy(() => import('../ui/screens/Title'));
-const Card = lazy(() => import('../ui/screens/Card'));
-const Corner = lazy(() => import('../ui/screens/Corner'));
-const Paper = lazy(() => import('../ui/screens/Paper'));
-const Shadow = lazy(() => import('../ui/screens/Shadow'));
-const Online = lazy(() => import('../ui/screens/Online'));
-const Settings = lazy(() => import('../ui/screens/Settings'));
-const Fighter = lazy(() => import('../ui/screens/Fighter'));
-const Pause = lazy(() => import('../ui/screens/Pause'));
-const Loading = lazy(() => import('../ui/screens/Loading'));
+const loadTitle = () => import('../ui/screens/Title');
+const Title = lazy(loadTitle);
+const loadCard = () => import('../ui/screens/Card');
+const Card = lazy(loadCard);
+const loadCorner = () => import('../ui/screens/Corner');
+const Corner = lazy(loadCorner);
+const loadPaper = () => import('../ui/screens/Paper');
+const Paper = lazy(loadPaper);
+const loadShadow = () => import('../ui/screens/Shadow');
+const Shadow = lazy(loadShadow);
+const loadOnline = () => import('../ui/screens/Online');
+const Online = lazy(loadOnline);
+const loadSettings = () => import('../ui/screens/Settings');
+const Settings = lazy(loadSettings);
+const loadFighter = () => import('../ui/screens/Fighter');
+const Fighter = lazy(loadFighter);
+const loadPause = () => import('../ui/screens/Pause');
+const Pause = lazy(loadPause);
+const loadLoading = () => import('../ui/screens/Loading');
+const Loading = lazy(loadLoading);
 const Hud = lazy(() => import('../ui/hud'));
 const GymOverlay = lazy(() => import('../gym/GymOverlay'));
+
+/** Fetched one at a time while the title is idle, so opening any of them is instant. */
+const later = [loadCard, loadLoading, loadSettings, loadShadow, loadOnline, loadFighter, loadPause, loadCorner, loadPaper];
+const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200));
 
 const brains = () => import('../brain');
 const gymMod = () => import('../gym');
@@ -83,13 +97,35 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     return () => { removeEventListener('popstate', pop); removeEventListener('keydown', key); document.removeEventListener('visibilitychange', vis); };
   }, [director, home]);
 
-  useEffect(() => { director.applySettings(); }, [director, save.settings]);
+  useEffect(() => {
+    director.applySettings();
+    document.documentElement.toggleAttribute('data-still', save.settings.reducedMotion);
+  }, [director, save.settings]);
+  useEffect(() => {
+    if (!presented) return;
+    void (async () => { for (const l of later) { await new Promise<void>((ok) => idle(ok)); await l().catch(() => undefined); } })();
+  }, [presented]);
+  useEffect(() => {
+    const sfx = (e: Event) => director.audio?.ui((e as CustomEvent).detail);
+    addEventListener('nsi:sfx', sfx);
+    return () => removeEventListener('nsi:sfx', sfx);
+  }, [director]);
+
+  /* ---------- the look editor: your boxer, alone under the lamp ---------- */
+  useEffect(() => {
+    if (screen !== 'fighter') return;
+    const t = setTimeout(() => {
+      const sp = me(save.southpaw);
+      void director.stage({ match: new LocalMatch({ specs: [sp, sp], noIntro: true, roundTicks: 1e9 }, null, [null, null]), looks: [save.look, save.look], southpaw: [save.southpaw, save.southpaw], names: ['', ''], pov: 'solo' }).then(() => canvas.classList.add('lit'));
+    }, 120);
+    return () => clearTimeout(t);
+  }, [screen, save.look, save.southpaw, director, canvas]);
 
   /* ---------- the demo fight behind the menus ---------- */
   const demo = useCallback(async () => {
     const { ROSTER } = await brains();
     setRoster(ROSTER);
-    if (screenRef.current === 'fight' || screenRef.current === 'paper') return;
+    if (screenRef.current === 'fight' || screenRef.current === 'paper' || screenRef.current === 'fighter') return;
     const a = (Math.random() * ROSTER.length) | 0, b = (a + 1 + ((Math.random() * (ROSTER.length - 1)) | 0)) % ROSTER.length;
     const A = ROSTER[a], B = ROSTER[b];
     const match = new LocalMatch({ specs: [A.spec, B.spec], noIntro: true, rounds: 12 }, null, [A.makeBrain(seed()), B.makeBrain(seed())]);
@@ -101,12 +137,11 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     canvas.classList.add('lit');
   }, [director, canvas]);
 
-  const inMenus = screen !== 'fight' && screen !== 'paper';
+  const inMenus = screen !== 'fight' && screen !== 'paper' && screen !== 'fighter';
   useEffect(() => {
     if (!inMenus) return;
     director.setScene('menu');
     // Type first, ring second: the menu is interactive before three.js has even arrived.
-    const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
     idle(() => { void demo().catch((e) => console.error('demo', e)); });
   }, [inMenus, demo, director]);
 
@@ -254,11 +289,10 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     : mode?.kind === 'card' && result?.won && mode.i + 1 < roster.length ? () => start({ kind: 'card', i: mode.i + 1 }) : undefined;
   const foe = mode?.kind === 'card' ? roster[mode.i]?.look.frame : mode?.kind === 'online' ? mode.match.remote.look.frame : mode?.kind === 'shadow' ? mode.data.look.frame : 'm';
   const oppLine = mode?.kind === 'card' ? roster[mode.i]?.tagline ?? '' : mode?.kind === 'shadow' ? 'He fights like someone you know.' : '';
-  const ui = (s: Parameters<NonNullable<typeof director.audio>['ui']>[0]) => director.audio?.ui(s);
 
   return (
     <Suspense fallback={null}>
-      <div className="shell" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button,a')) ui('select'); }}>
+      <div className="shell">
         {!presented && <Presents onDone={() => setPresented(true)} />}
         {presented && screen === 'title' && (
           <Title firstTime={!save.gymDone} hasShadow={!!save.shadow} onGym={() => start({ kind: 'gym' })} onCard={() => go('card')}

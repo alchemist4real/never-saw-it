@@ -65,11 +65,13 @@ export class Stage implements FightView {
     const mine = ++this.token;
     const pair = await Promise.all([createFighterRig(looks[0], southpaw[0]), createFighterRig(looks[1], southpaw[1])]);
     if (mine !== this.token || this.dead) { pair[0].dispose(); pair[1].dispose(); return; }
+    const swap = this.pov === 'solo' && this.rigs !== null;
     this.strike();
     this.rigs = pair;
     for (const p of pair) this.scene.add(p.object);
     this.belief = new Belief(pair, createPhantom, TIER[this.q].echoes, this.fx);
-    this.newFight();
+    // In the look editor only the man changes, not the picture around him.
+    if (!swap) this.newFight();
     // Pay for shaders now, not on the first punch.
     this.placeRigs(0, 0);
     if (!this.lost) await this.renderer.compileAsync(this.scene, this.cams.cam).catch(() => undefined);
@@ -212,7 +214,8 @@ export class Stage implements FightView {
 
     const mine = this.pov === 'fighter' && me !== null;
     this.gain[0] = !mine ? 0.9 : me === 0 ? 1 : 0.5; this.gain[1] = !mine ? 0.9 : me === 1 ? 1 : 0.5;
-    if (this.cams.shot !== 'eyes' && mine) this.gain[0] = this.gain[1] = 0;
+    R[1].object.visible = this.pov !== 'solo';
+    if ((this.cams.shot !== 'eyes' && mine) || this.pov === 'solo') this.gain[0] = this.gain[1] = 0;
     this.belief.update(s, f.alpha, dt, this.gain);
     this.live.push(s, this.floor, this.belief.top, this.belief.topP);
     if (this.keepAt >= 0 && s.tick >= this.keepAt) this.bank();

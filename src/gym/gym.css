@@ -54,7 +54,7 @@
 @keyframes gym-swipe { 0%, 22% { transform: var(--from) scale(1.1); opacity: .5; } 30% { transform: var(--from) scale(.9); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .1, 1); } 52% { transform: var(--to) scale(.9); opacity: 1; } 72%, 100% { transform: var(--to) scale(1.25); opacity: 0; } }
 @keyframes gym-trail { 0%, 30% { transform: var(--from) rotate(var(--a)) scaleX(0); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .1, 1); } 52% { transform: var(--from) rotate(var(--a)) scaleX(.75); opacity: 1; } 78%, 100% { transform: var(--from) rotate(var(--a)) scaleX(.75); opacity: 0; } }
 
-.gym-key { display: inline-block; min-width: 1.05em; padding: .16em .2em .04em; font-size: 84px; line-height: .9; background: var(--paper); color: var(--ink); text-shadow: none; animation: gym-key 1.15s infinite; }
+.gym-key { display: inline-block; min-width: 1.05em; padding: .16em .2em .04em; font-size: 84px; line-height: .9; background: var(--paper); color: var(--ink); text-shadow: none; margin-bottom: 12px; animation: gym-key 1.15s infinite; }
 @keyframes gym-key { 0%, 34% { transform: none; } 42%, 52% { transform: translateY(9px) scale(.95); } 60%, 100% { transform: none; } }
 
 .gym-out { position: absolute; bottom: calc(var(--b) - 6px); left: 50%; transform: translateX(-50%); display: flex; gap: 28px; }

@@ -2,6 +2,7 @@ import type { FrameInfo } from '../../contracts';
 import { Phase, T, type Punch, type Side } from '../../sim';
 import { hands } from '../../input/hub';
 import { ORD, SHORT } from './words';
+import { foe } from '../kit/foe';
 
 /** Where each punch comes from when you remember it: the same way the thumb will throw it. */
 const FROM: Record<Punch, string> = { 0: 'scale(.2)', 1: 'translateX(70%) scale(1.3)', 2: 'translateX(-70%) scale(1.3)', 3: 'translateY(110%) scale(1.2)', 4: 'translateY(-110%) scale(1.2)' };
@@ -84,7 +85,7 @@ export class Count {
   private him(seq: Punch[], pos: number, t: number): void {
     if (pos === this.pos) return;
     this.pos = pos;
-    if (pos > 0) this.ask.textContent = pos === seq.length - 1 ? 'He nearly has it.' : 'He is remembering.';
+    if (pos > 0) this.ask.textContent = foe(pos === seq.length - 1 ? 'He nearly has it.' : 'He is remembering.');
     else if (t > T.countGrace) this.ask.textContent = 'Neutral corner.';
     this.marks(seq, pos);
   }
@@ -104,7 +105,7 @@ export class Count {
       if (!this.still()) s.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(.97)', offset: 0.7 }, { transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.9,.1,1)' });
       return;
     }
-    if (this.mode !== 'me') { this.ask.textContent = 'He cannot place it.'; return; }
+    if (this.mode !== 'me') { this.ask.textContent = foe('He cannot place it.'); return; }
     // It costs a second of your life. Say so.
     this.root.classList.add('wrong'); this.wrongFor = 0.42;
     this.ask.textContent = 'No. That cost you one.';

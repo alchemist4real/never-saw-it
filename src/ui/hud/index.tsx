@@ -6,6 +6,7 @@ import '../theme.css';
 import './hud.css';
 import { HudDriver } from './driver';
 import { HANDS } from './words';
+import { foe } from '../kit/foe';
 
 export interface HudProps {
   bus: FrameBus;
@@ -62,7 +63,7 @@ function Hud({ bus, mySide, names, showTouch, handed, belief }: HudProps) {
       </div>
 
       <div className="hud-mind" hidden={belief === 'off'}>
-        <p>He expects</p>
+        <p>{foe('He expects')}</p>
         <div className="hud-block">
           <svg data-h="stack" viewBox="0 0 100 100" preserveAspectRatio="none" />
           <div className="hud-torn" data-h="torn">

@@ -1,4 +1,5 @@
 import { IN, Phase, isTired, onRopes, type Punch, type Side, type SimEvent, type SimState } from '../../sim';
+import { foe } from '../kit/foe';
 
 /** Ringside copy. Short, because it is read between two punches. */
 export const SHORT: Record<Punch, string> = { 0: 'JAB', 1: 'CROSS', 2: 'HOOK', 3: 'UPPERCUT', 4: 'BODY' };
@@ -15,6 +16,11 @@ export const surname = (name: string): string => {
 export interface Call { word: string; line?: string; big?: boolean; rank: number; tear?: boolean; ms?: number }
 
 export function callFor(e: SimEvent, me: Side, s: SimState): Call | null {
+  const c = lineFor(e, me, s);
+  return c && { ...c, word: foe(c.word), line: c.line && foe(c.line) };
+}
+
+function lineFor(e: SimEvent, me: Side, s: SimState): Call | null {
   if (e.k === 'hit' && e.side === me) {
     if (e.result === 'block') return { word: 'HE HALF KNEW', rank: 2 };
     const wrong = e.top !== e.punch && e.topP > e.p;

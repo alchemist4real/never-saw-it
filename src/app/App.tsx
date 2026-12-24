@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExtern
 import type { FightResult, FrameInfo, Lobby, NetProfile, NetStatus, OnlineMatch, Opponent, ShadowData } from '../contracts';
 import { IN, PLAYER_BODY, PLAYER_MIND, Phase, beliefAbout, other, type FighterSpec, type Side } from '../sim';
 import type { Director } from './director';
+import { setFoe } from '../ui/kit/foe';
 import { clearLink, readLink, roomLink, shadowLink, site } from './links';
 import { LocalMatch } from './match';
 import { goLandscape } from './orient';
@@ -280,15 +281,16 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     if (mode.kind !== 'online') { start(mode); return; }
     setNet({ status: 'waiting' });
     setScreen('online');
-    void attempt(async () => { const n = await mode.match.rematch(); if (!n) throw new Error('He has gone home.'); return n; });
+    void attempt(async () => { const n = await mode.match.rematch(); if (!n) throw new Error('They have gone home.'); return n; });
   };
   const share = async (blob: Blob, text: string) => { const s = await import('../native/share'); await s.shareImage(blob, text, site()); };
   const shareText = async (text: string, url: string) => { const s = await import('../native/share'); await s.shareText(text, url); };
 
   const next = mode?.kind === 'gym' ? () => (mode.lesson === 1 ? start({ kind: 'gym', lesson: 2 }) : go('card'))
     : mode?.kind === 'card' && result?.won && mode.i + 1 < roster.length ? () => start({ kind: 'card', i: mode.i + 1 }) : undefined;
-  const foe = mode?.kind === 'card' ? roster[mode.i]?.look.frame : mode?.kind === 'online' ? mode.match.remote.look.frame : mode?.kind === 'shadow' ? mode.data.look.frame : 'm';
-  const oppLine = mode?.kind === 'card' ? roster[mode.i]?.tagline ?? '' : mode?.kind === 'shadow' ? 'He fights like someone you know.' : '';
+  const frame = mode?.kind === 'card' ? roster[mode.i]?.look.frame : mode?.kind === 'online' ? mode.match.remote.look.frame : mode?.kind === 'shadow' ? mode.data.look.frame : 'm';
+  const oppLine = mode?.kind === 'card' ? roster[mode.i]?.tagline ?? '' : mode?.kind === 'shadow' ? `${frame === 'f' ? 'She' : 'He'} fights like someone you know.` : '';
+  setFoe(frame);
 
   return (
     <Suspense fallback={null}>
@@ -332,7 +334,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
           <Pause onResume={() => { setPaused(false); director.pause(false); }} onQuit={home} onSettings={() => setSettingsOver(true)} live={mode?.kind === 'online'} />
         )}
         {screen === 'paper' && result && (
-          <Paper result={result} opponentTagline={oppLine} onRematch={rematch} onNext={next} onMenu={home} opponentFrame={foe}
+          <Paper result={result} opponentTagline={oppLine} onRematch={rematch} onNext={next} onMenu={home} opponentFrame={frame}
             onShare={(blob, text) => void share(blob, text)} siteUrl={site()} />
         )}
       </div>

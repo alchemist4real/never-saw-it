@@ -12,3 +12,4 @@ keystore.properties
 *.aab
 __pycache__
 release/
+.kotlin/

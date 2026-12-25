@@ -5,7 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
-  "rewrites": [{ "source": "/((?!assets/|.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!api/|assets/|.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "source": "/((?!assets/|.*\\.[a-z0-9]+$).*)",
+      "source": "/((?!api/|assets/|.*\\.[a-z0-9]+$).*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     },
     {

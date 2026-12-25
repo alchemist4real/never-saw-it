@@ -30,7 +30,7 @@ export function Ruler({ label, value, onChange, min = 0, max = 100, step = 5, te
   );
 }
 
-export default function Settings({ settings: s, onChange, onFighter, onBack }: SettingsProps) {
+export default function Settings({ settings: s, onChange, onFighter, onAccount, onBack }: SettingsProps) {
   const set = <K extends keyof S>(k: K, v: S[K]) => onChange({ ...s, [k]: v });
   const pct = (v: number) => (v < 0.005 ? 'Off' : String(Math.round(v * 100)));
   return (
@@ -45,6 +45,7 @@ export default function Settings({ settings: s, onChange, onFighter, onBack }: S
           <div className="st-go"><button className="act solid" data-primary onClick={onBack}>Done</button>{onFighter && <button className="act" onClick={onFighter}>Your boxer</button>}</div>
         </header>
         <div className="st-list scroll">
+          {onAccount && <Row label="Account" note="Keep your record on any phone. No email."><button className="act st-acc" onClick={onAccount}>Your licence</button></Row>}
           <Row label="Show belief" note={s.belief === 'full' ? 'You see what he expects, and what you do.' : s.belief === 'his' ? 'You see what he expects. Your own habits are your business.' : 'You see two people fighting. Good luck.'}>
             <Words label="Show belief" value={s.belief} onPick={(v) => set('belief', v)} of={[['full', 'Both'], ['his', 'His'], ['off', 'Nothing']]} />
           </Row>

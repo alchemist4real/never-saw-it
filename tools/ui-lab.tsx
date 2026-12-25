@@ -1,4 +1,4 @@
-/** Mounts one screen with believable data. ?s=title|card|corner|paper|shadow|online|settings|fighter|pause|loading|image&v=variant */
+/** Mounts one screen with believable data. ?s=title|card|corner|paper|shadow|online|settings|licence|fighter|pause|loading|image&v=variant */
 import { StrictMode, Suspense, lazy, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/ui/theme.css';
@@ -80,6 +80,7 @@ const Online = lazy(() => import('../src/ui/screens/Online'));
 const Settings = lazy(() => import('../src/ui/screens/Settings'));
 const Fighter = lazy(() => import('../src/ui/screens/Fighter'));
 const Pause = lazy(() => import('../src/ui/screens/Pause'));
+const Licence = lazy(() => import('../src/ui/screens/Licence'));
 const Loading = lazy(() => import('../src/ui/screens/Loading'));
 
 function CornerLab() {
@@ -96,7 +97,13 @@ function CornerLab() {
 }
 function SettingsLab() {
   const [x, set] = useState<S>({ master: 0.9, music: 0.6, quality: 'auto', haptics: true, reducedMotion: false, belief: 'full', handed: 'right', name: 'Danny Reyes' });
-  return <Settings settings={x} onChange={set} onFighter={v === 'over' ? undefined : log('fighter')} onBack={log('back')} />;
+  return <Settings settings={x} onChange={set} onFighter={v === 'over' ? undefined : log('fighter')} onAccount={v === 'over' ? undefined : log('account')} onBack={log('back')} />;
+}
+function LicenceLab() {
+  const [name, setName] = useState('Danny Reyes'), [code, setCode] = useState<string | null>(v === 'have' ? 'KW7RMACDE94TPXHF' : null);
+  const wait = () => new Promise<void>((ok) => setTimeout(ok, 500));
+  return <Licence code={code} sync="saved" name={name} beaten={3} of={8} losses={7} onName={setName} onBack={log('back')} onSignOut={() => setCode(null)} onCopy={() => Promise.resolve(true)}
+    onCreate={() => wait().then(() => setCode('KW7RMACDE94TPXHF'))} onRemove={() => wait().then(() => setCode(null))} onSignIn={() => wait().then(() => { throw Object.assign(new Error(), { why: 'unknown' }); })} />;
 }
 function FighterLab() {
   const [x, set] = useState({ look: DEFAULT_LOOK, sp: false });
@@ -132,6 +139,7 @@ void (async () => {
   } else if (s === 'shadow') go(<Shadow mine={v === 'none' || v === 'only' ? null : shadow('Danny Reyes', 7)} incoming={v === 'in' || v === 'only' ? shadow('Dana', 1234) : null} shareUrl={longUrl} onFight={log('fight')} onShareMine={log('share')} onBack={log('back')} />);
   else if (s === 'online') go(<OnlineLab />);
   else if (s === 'settings') go(<SettingsLab />);
+  else if (s === 'licence') go(<LicenceLab />);
   else if (s === 'fighter') go(<FighterLab />);
   else if (s === 'presents') go(<Presents onDone={log('done')} />);
   else if (s === 'pause') go(<Pause live={v === 'live'} onResume={log('resume')} onQuit={log('quit')} onSettings={log('settings')} />);

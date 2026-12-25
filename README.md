@@ -49,6 +49,21 @@ the debug key. In GitHub Actions the key comes from the `ANDROID_KEYSTORE_BASE64
 
 `node tools/icon/icon.mjs` draws the icons and the share card. The glove is a distance field in `tools/icon/glove.js`.
 
+## Accounts
+
+A player's account is a boxing licence: one 16-letter code, no email, no password. It carries the record, the boxer and
+the shadow between phones. `api/account.ts` (a Vercel function) keeps one JSON file per player in a **private** GitHub
+repository. Files are named after a hash of the code, so reading the repository does not let anyone sign in.
+
+Set two environment variables on the Vercel project and redeploy. Until then the game does not mention accounts.
+
+| | |
+|---|---|
+| `ACCOUNTS_REPO` | `owner/name` of the private repository. |
+| `ACCOUNTS_TOKEN` | fine-grained token for that repository only, with Contents: read and write |
+
+Deleting an account deletes the file. Earlier versions stay in the repository's git history.
+
 ## Inside
 
 `src/sim` is a deterministic 60 Hz step function that knows nothing about rendering, sound or network. The rest loads on

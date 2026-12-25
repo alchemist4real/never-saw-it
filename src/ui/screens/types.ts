@@ -90,6 +90,25 @@ export interface SettingsProps {
   onChange(s: Settings): void;
   /** Opens the look editor. Absent when settings are opened over a fight. */
   onFighter?(): void;
+  /** Opens the account. Absent when accounts are closed, or over a fight. */
+  onAccount?(): void;
+  onBack(): void;
+}
+
+export interface LicenceProps {
+  /** null: no account on this phone. */
+  code: string | null;
+  sync: 'idle' | 'busy' | 'saved' | 'offline';
+  name: string;
+  beaten: number; of: number; losses: number;
+  onName(name: string): void;
+  /** These reject with an AccountError. */
+  onCreate(): Promise<void>;
+  onSignIn(code: string): Promise<void>;
+  onRemove(): Promise<void>;
+  onSignOut(): void;
+  /** True if it reached the clipboard. */
+  onCopy(): Promise<boolean>;
   onBack(): void;
 }
 

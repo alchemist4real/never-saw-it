@@ -25,6 +25,8 @@ const loadSettings = () => import('../ui/screens/Settings');
 const Settings = lazy(loadSettings);
 const loadFighter = () => import('../ui/screens/Fighter');
 const Fighter = lazy(loadFighter);
+const loadLicence = () => import('../ui/screens/Licence');
+const Licence = lazy(loadLicence);
 const loadPause = () => import('../ui/screens/Pause');
 const Pause = lazy(loadPause);
 const loadLoading = () => import('../ui/screens/Loading');
@@ -39,9 +41,10 @@ const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCa
 const brains = () => import('../brain');
 const gymMod = () => import('../gym');
 const netMod = () => import('../net');
+const accountMod = () => import('./account');
 
 type Mode = { kind: 'gym'; lesson: 1 | 2 } | { kind: 'card'; i: number } | { kind: 'shadow'; data: ShadowData } | { kind: 'online'; match: OnlineMatch };
-type Screen = 'title' | 'card' | 'shadow' | 'online' | 'settings' | 'fighter' | 'fight' | 'paper';
+type Screen = 'title' | 'card' | 'shadow' | 'online' | 'settings' | 'fighter' | 'licence' | 'fight' | 'paper';
 
 const me = (southpaw: boolean): FighterSpec => ({ id: 'me', body: { ...PLAYER_BODY, southpaw }, mind: PLAYER_MIND });
 const seed = () => (Math.random() * 0x7fffffff) | 0;
@@ -62,6 +65,7 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
   const [incoming, setIncoming] = useState<ShadowData | null>(null);
   const [mineUrl, setMineUrl] = useState('');
   const [net, setNet] = useState<{ status: NetStatus; code?: string; error?: string; rtt?: number }>({ status: 'idle' });
+  const [account, setAccount] = useState<import('./account').Account>({ code: null, open: false, sync: 'idle' });
   const lobby = useRef<Lobby | null>(null);
   const cancelNet = useRef<(() => void) | null>(null);
   const netRun = useRef(0);
@@ -111,6 +115,22 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
     addEventListener('nsi:sfx', sfx);
     return () => removeEventListener('nsi:sfx', sfx);
   }, [director]);
+
+  /* ---------- the licence: progress that follows the player, not the phone ---------- */
+  useEffect(() => {
+    if (!presented) return;
+    let off: (() => void) | undefined, gone = false;
+    idle(() => void accountMod().then((a) => {
+      if (gone) return;
+      setAccount(a.getAccount());
+      off = a.subscribeAccount(() => setAccount(a.getAccount()));
+      void a.start();
+    }).catch(() => undefined));
+    return () => { gone = true; off?.(); };
+  }, [presented]);
+  // Asked when Settings opens, so nobody is shown a door that is locked.
+  useEffect(() => { if (screen === 'settings') void accountMod().then((a) => a.isOpen()).catch(() => undefined); }, [screen]);
+  useEffect(() => { if (screen === 'licence' && !roster.length) void brains().then((b) => setRoster(b.ROSTER)); }, [screen, roster.length]);
 
   // In the ring, a swipe that starts at the screen edge is a punch, not Android's back gesture.
   const swinging = screen === 'fight' && !paused;
@@ -320,10 +340,18 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
         )}
         {(screen === 'settings' || settingsOver) && (
           <Settings settings={save.settings} onChange={(settings) => patchSave({ settings })} onFighter={settingsOver ? undefined : () => go('fighter')}
+            onAccount={settingsOver || !(account.open || account.code) ? undefined : () => { void loadLicence(); go('licence'); }}
             onBack={() => (settingsOver ? setSettingsOver(false) : home())} />
         )}
         {screen === 'fighter' && (
           <Fighter look={save.look} southpaw={save.southpaw} onChange={(look, southpaw) => patchSave({ look, southpaw })} onBack={home} />
+        )}
+        {screen === 'licence' && (
+          <Licence code={account.code} sync={account.sync} name={save.settings.name} onName={(name) => patchSave({ settings: { ...getSave().settings, name } })}
+            beaten={Object.values(save.card).filter((x) => x.won).length} of={roster.length || 8} losses={Object.values(save.card).reduce((n, x) => n + x.losses, 0)}
+            onCreate={async () => (await accountMod()).create()} onSignIn={async (c) => (await accountMod()).signIn(c)} onRemove={async () => (await accountMod()).remove()}
+            onSignOut={() => void accountMod().then((a) => a.signOut())} onBack={home}
+            onCopy={async () => { const [a, n] = await Promise.all([accountMod(), import('../native/share')]); return n.copyText(a.showCode(account.code ?? '')); }} />
         )}
         {screen === 'fight' && !loading && mode && (
           <>

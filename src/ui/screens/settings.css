@@ -12,6 +12,7 @@
 .st-l small { display: block; font: italic 400 clamp(15px, 2.1cqh, 21px)/1.2 var(--text); max-width: 24em; text-wrap: pretty; }
 .st-c { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex: none; }
 .st-c output { width: 1.9em; text-align: right; font-size: clamp(18px, 2.8cqh, 28px); font-variant-numeric: tabular-nums; }
+.st .st-acc { font-size: clamp(27px, 4.4cqh, 44px); }
 .st-by { padding: 16px 0 !important; font-style: italic !important; font-size: 18px !important; }
 .st-by b { font: 400 1.4em/1 var(--wood); padding-left: .1em; }
 .words { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }

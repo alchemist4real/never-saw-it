@@ -44,11 +44,13 @@ export class Stage implements FightView {
   private dpr = 1; private scale = 1; private q: Quality;
   /** Turn off in the lab: software GL would always end on the lowest rung. */
   auto = true;
+  /** What the settings asked for. `q` may have come down from there on its own, and stays down. */
+  private asked: Quality;
   private slowT = 0; private frames = 0; private bad = 0;
   private ko: Replay | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement, quality: Quality) {
-    this.q = quality;
+    this.q = this.asked = quality;
     const r = (this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }));
     r.setClearColor(0x000000, 1); r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false;
     canvas.addEventListener('webglcontextlost', this.onLost); canvas.addEventListener('webglcontextrestored', this.onBack);
@@ -91,8 +93,8 @@ export class Stage implements FightView {
 
   setPov(p: Pov): void { if (p !== this.pov) { this.pov = p; this.cams.snap(); } }
   setQuality(q: Quality): void {
-    if (q === this.q) return;
-    this.q = q; this.scale = 1; this.bad = 0; this.world.setQuality(q); this.resize();
+    if (q === this.asked) return;
+    this.q = this.asked = q; this.scale = 1; this.bad = 0; this.world.setQuality(q); this.resize();
   }
   resize(): void {
     const w = this.canvas.clientWidth || this.canvas.width || 1, h = this.canvas.clientHeight || this.canvas.height || 1, T = TIER[this.q];
@@ -280,10 +282,12 @@ export class Stage implements FightView {
   private watch(dt: number): void {
     if (!this.auto || dt > 0.3) return;
     this.slowT += dt;
-    if (++this.frames < 90 && this.slowT < 2) return;
+    // Eight frames in a row at a crawl (dt is capped at a tenth of a second) is a verdict. No second opinion.
+    const crawl = ++this.frames === 8 && this.slowT > 0.64;
+    if (!crawl && this.frames < 90 && this.slowT < 2) return;
     const avg = this.slowT / this.frames; this.frames = 0; this.slowT = 0;
     this.bad = avg > 1 / 47 ? this.bad + 1 : 0;
-    if (this.bad < 2) return;
+    if (!crawl && this.bad < 2) return;
     this.bad = 0;
     // Far off the pace there is no point in walking down one step at a time.
     if (avg > 1 / 25 && this.q !== 'low') { this.q = 'low'; this.scale = 1; this.world.setQuality('low'); }

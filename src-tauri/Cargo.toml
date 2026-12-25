@@ -1,6 +1,6 @@
 [package]
 name = "never-saw-it"
-version = "1.1.0"
+version = "1.1.1"
 description = "A boxing game where damage is measured in surprise."
 authors = ["alchemist4real studio"]
 edition = "2021"

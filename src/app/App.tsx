@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FightResult, FrameInfo, Lobby, NetProfile, NetStatus, OnlineMatch, Opponent, ShadowData } from '../contracts';
 import { IN, PLAYER_BODY, PLAYER_MIND, Phase, beliefAbout, other, type FighterSpec, type Side } from '../sim';
 import type { Director } from './director';
@@ -78,7 +78,8 @@ export function App({ director, canvas }: { director: Director; canvas: HTMLCanv
   /* ---------- navigation: the Android back button is history.back() ---------- */
   const go = useCallback((s: Screen) => {
     if (s !== 'title' && history.state?.s !== s) history.pushState({ s }, '');
-    setScreen(s);
+    // On a slow line the old screen stays up until the next one has arrived. A fight has its own loading screen.
+    if (s === 'fight') setScreen(s); else startTransition(() => setScreen(s));
   }, []);
   const home = useCallback(() => {
     // Hangs up an online opponent waiting on a rematch. The demo behind the menus is left alone.
